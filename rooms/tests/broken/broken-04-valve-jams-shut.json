@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "id": "broken-04-valve-jams-shut",
+  "title": "A valve that jams when closed",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [],
+  "flags": [
+    "steam_on",
+    "valve_jammed",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "valve",
+      "name": "Steam valve",
+      "icon": "🔧",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the valve",
+          "requires": {
+            "notFlags": [
+              "valve_jammed"
+            ]
+          },
+          "rejectText": "The valve will not budge.",
+          "text": "Steam hisses into the pipes.",
+          "effects": {
+            "setFlags": [
+              "steam_on"
+            ]
+          }
+        },
+        {
+          "kind": "interact",
+          "id": "shut",
+          "label": "Shut the valve",
+          "requires": {
+            "flags": [
+              "steam_on"
+            ]
+          },
+          "rejectText": "It is already shut.",
+          "text": "You crank it shut. Something inside snaps and the wheel spins freely.",
+          "effects": {
+            "clearFlags": [
+              "steam_on"
+            ],
+            "setFlags": [
+              "valve_jammed"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A big iron valve wheel."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the door",
+          "requires": {
+            "flags": [
+              "steam_on"
+            ]
+          },
+          "rejectText": "The pneumatic door needs pressure.",
+          "text": "The door opens. You are out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ],
+            "removeItems": []
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

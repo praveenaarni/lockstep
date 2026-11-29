@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "good-01-key-and-door",
+  "title": "One key, one door",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "key",
+      "name": "Key",
+      "icon": "🔑"
+    }
+  ],
+  "flags": [
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "key_spot",
+      "name": "Table with key",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key",
+          "text": "You pick up the key."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "The door unlocks and swings open.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door with a keyhole."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

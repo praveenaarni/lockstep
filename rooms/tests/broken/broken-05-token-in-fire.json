@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "id": "broken-05-token-in-fire",
+  "title": "The token can be thrown into the fireplace",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "token",
+      "name": "Token",
+      "icon": "🪙"
+    }
+  ],
+  "flags": [
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "token_spot",
+      "name": "Table with token",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "token",
+          "text": "A token."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "fireplace",
+      "name": "Fireplace",
+      "icon": "🔥",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "token",
+          "text": "It melts into a puddle.",
+          "effects": {
+            "removeItems": [
+              "token"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A roaring fire."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the door",
+          "requires": {
+            "items": [
+              "token"
+            ]
+          },
+          "rejectText": "The door wants a token.",
+          "text": "The door opens. You are out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ],
+            "removeItems": [
+              "token"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

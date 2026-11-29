@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "id": "broken-01-consumed-key-wrong-cabinet",
+  "title": "Two cabinets, one key that snaps off in the lock",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "key",
+      "name": "Key",
+      "icon": "🔑"
+    },
+    {
+      "id": "token",
+      "name": "Token",
+      "icon": "🪙"
+    },
+    {
+      "id": "junk",
+      "name": "Old newspaper",
+      "icon": "📰"
+    }
+  ],
+  "flags": [
+    "a_open",
+    "b_open",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "key_spot",
+      "name": "Table with key",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key",
+          "text": "You pick up the key."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "cabinet_a",
+      "name": "Cabinet A",
+      "icon": "🗄️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "The key turns. Cabinet A opens.",
+          "effects": {
+            "setFlags": [
+              "a_open"
+            ]
+          }
+        },
+        {
+          "kind": "take",
+          "item": "token",
+          "requires": {
+            "flags": [
+              "a_open"
+            ]
+          },
+          "text": "You take the token."
+        },
+        {
+          "kind": "inspect",
+          "text": "Cabinet A, locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "cabinet_b",
+      "name": "Cabinet B",
+      "icon": "🗄️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "The key turns. Cabinet B opens.",
+          "effects": {
+            "setFlags": [
+              "b_open"
+            ]
+          }
+        },
+        {
+          "kind": "take",
+          "item": "junk",
+          "requires": {
+            "flags": [
+              "b_open"
+            ]
+          },
+          "text": "You take the junk."
+        },
+        {
+          "kind": "inspect",
+          "text": "Cabinet B, locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the door",
+          "requires": {
+            "items": [
+              "token"
+            ]
+          },
+          "rejectText": "The door wants a token.",
+          "text": "The door opens. You are out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ],
+            "removeItems": [
+              "token"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

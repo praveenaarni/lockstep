@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "id": "study",
+  "title": "The Locked Study",
+  "intro": "You wake at a desk in a wood-panelled study. The only door is shut, and it has three token-shaped slots. Find a way out.",
+  "credits": "Text and puzzle design by the Lockstep team. Icons are standard emoji.",
+  "start": { "view": "desk" },
+  "presentation": { "darkUnlessFlag": "lights_on" },
+  "views": [
+    { "id": "desk", "name": "Desk wall" },
+    { "id": "shelf", "name": "Bookshelf wall" },
+    { "id": "utility", "name": "Utility corner" },
+    { "id": "door", "name": "Door wall" }
+  ],
+  "items": [
+    { "id": "cipher_card", "name": "Cipher card", "icon": "🃏", "description": "A card printed with two alphabets, one shifted three places from the other." },
+    { "id": "fuse", "name": "Fuse", "icon": "🔌", "description": "A small glass fuse." },
+    { "id": "brass_token", "name": "Brass token", "icon": "🪙", "description": "A heavy brass disc." },
+    { "id": "silver_token", "name": "Silver token", "icon": "⚪", "description": "A polished silver disc." },
+    { "id": "gold_token", "name": "Gold token", "icon": "🟡", "description": "A gleaming gold disc." },
+    { "id": "cabinet_key", "name": "Small key", "icon": "🔑", "description": "A small steel key. It looks like it fits a cabinet." },
+    { "id": "old_photo", "name": "Old photograph", "icon": "🖼️", "description": "A faded photograph of the study, decades ago. Sentimental, not useful." }
+  ],
+  "flags": [
+    { "id": "knows_code_a", "description": "Read the first half of the keypad code" },
+    { "id": "knows_code_b", "description": "Read the second half of the keypad code" },
+    { "id": "keypad_open", "description": "The lockbox is open" },
+    { "id": "knows_fuse_location", "description": "Decoded the message scratched into the desk" },
+    { "id": "fuse_installed", "description": "The fuse is in the fuse box" },
+    { "id": "lights_on", "description": "The lights are on" },
+    { "id": "knows_book_order", "description": "Saw the order of the books in the painting" },
+    { "id": "drawer_open", "description": "The hidden drawer under the bookshelf is open" },
+    { "id": "cabinet_a_open", "description": "The left cabinet is unlocked" },
+    { "id": "cabinet_b_open", "description": "The right cabinet is unlocked" },
+    { "id": "escaped", "description": "The player opened the final door" }
+  ],
+  "goal": { "flag": "escaped" },
+  "hotspots": [
+    {
+      "id": "sticky_note",
+      "name": "Sticky note",
+      "view": "desk",
+      "box": { "x": 8, "y": 58, "w": 12, "h": 12 },
+      "icon": "📝",
+      "interactions": [
+        { "kind": "inspect", "text": "A yellow sticky note in neat handwriting: \"The code starts with 4 7.\"", "effects": { "setFlags": ["knows_code_a"] } }
+      ]
+    },
+    {
+      "id": "desk_scratches",
+      "name": "Scratches on the desk",
+      "view": "desk",
+      "box": { "x": 36, "y": 62, "w": 28, "h": 12 },
+      "icon": "✍️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "cipher_card",
+          "text": "You line the card up against the scratches. Shifting each letter back three: THE FUSE IS BEHIND THE CLOCK.",
+          "effects": { "setFlags": ["knows_fuse_location"] }
+        },
+        { "kind": "inspect", "requires": { "flags": ["knows_fuse_location"] }, "text": "The decoded scratches read: THE FUSE IS BEHIND THE CLOCK." },
+        { "kind": "inspect", "text": "Letters scratched into the wood: WKH IXVH LV EHKLQG WKH FORFN. Gibberish, unless you had some kind of key." }
+      ]
+    },
+    {
+      "id": "keypad_box",
+      "name": "Lockbox with keypad",
+      "view": "desk",
+      "box": { "x": 70, "y": 56, "w": 20, "h": 18 },
+      "icon": "🔢",
+      "interactions": [
+        {
+          "kind": "enter",
+          "input": { "kind": "digits", "length": 4 },
+          "answer": "4719",
+          "clues": ["knows_code_a", "knows_code_b"],
+          "text": "Click. The lockbox springs open. Inside sits a brass token.",
+          "rejectText": "The keypad buzzes. Wrong code.",
+          "effects": { "setFlags": ["keypad_open"], "giveItems": ["brass_token"] }
+        },
+        { "kind": "inspect", "requires": { "flags": ["keypad_open"] }, "text": "The open lockbox, now empty." },
+        { "kind": "inspect", "text": "A steel lockbox with a four-digit keypad." }
+      ]
+    },
+    {
+      "id": "clock",
+      "name": "Wall clock",
+      "view": "desk",
+      "box": { "x": 42, "y": 10, "w": 16, "h": 22 },
+      "icon": "🕰️",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "fuse",
+          "requires": { "flags": ["knows_fuse_location"] },
+          "text": "You reach behind the clock. Taped to the back is a small glass fuse."
+        },
+        { "kind": "inspect", "text": "An old wall clock, stopped at 3:15." }
+      ]
+    },
+    {
+      "id": "top_shelf",
+      "name": "Top shelf",
+      "view": "shelf",
+      "box": { "x": 10, "y": 8, "w": 80, "h": 14 },
+      "icon": "📖",
+      "interactions": [
+        { "kind": "take", "item": "cipher_card", "text": "Tucked between two dusty volumes: a card printed with a shifted alphabet." },
+        { "kind": "inspect", "text": "A shelf of dusty, unreadable volumes." }
+      ]
+    },
+    {
+      "id": "painting",
+      "name": "Painting",
+      "view": "shelf",
+      "box": { "x": 62, "y": 30, "w": 28, "h": 24 },
+      "icon": "🖼️",
+      "interactions": [
+        {
+          "kind": "inspect",
+          "requires": { "flags": ["lights_on"] },
+          "text": "In the light you can finally see it: a still life of four books on a table, left to right blue, yellow, red, green.",
+          "effects": { "setFlags": ["knows_book_order"] }
+        },
+        { "kind": "inspect", "text": "A painting, but in this gloom you can only make out that there are some shapes on a table." }
+      ]
+    },
+    {
+      "id": "bookshelf",
+      "name": "Row of colored books",
+      "view": "shelf",
+      "box": { "x": 10, "y": 34, "w": 44, "h": 16 },
+      "icon": "📚",
+      "interactions": [
+        {
+          "kind": "enter",
+          "input": { "kind": "order", "options": ["red", "blue", "green", "yellow"] },
+          "answer": "blue,yellow,red,green",
+          "clues": ["knows_book_order"],
+          "text": "The books click into place one by one. Something whirs, and a hidden drawer slides out beneath the shelf.",
+          "rejectText": "The books slide back to where they were. Nothing happens.",
+          "effects": { "setFlags": ["drawer_open"] }
+        },
+        { "kind": "inspect", "text": "Four loose books with colored spines: red, blue, green, yellow. They look as if they were meant to be rearranged." }
+      ]
+    },
+    {
+      "id": "hidden_drawer",
+      "name": "Hidden drawer",
+      "view": "shelf",
+      "box": { "x": 10, "y": 56, "w": 44, "h": 12 },
+      "icon": "🗄️",
+      "visible": { "flags": ["drawer_open"] },
+      "interactions": [
+        { "kind": "take", "item": "silver_token", "text": "You take the silver token." },
+        { "kind": "take", "item": "cabinet_key", "text": "You take the small key." },
+        { "kind": "inspect", "text": "A shallow drawer lined with green felt." }
+      ]
+    },
+    {
+      "id": "fuse_box",
+      "name": "Fuse box",
+      "view": "utility",
+      "box": { "x": 8, "y": 14, "w": 22, "h": 30 },
+      "icon": "⚡",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "fuse",
+          "consume": true,
+          "text": "The fuse snaps into the empty slot.",
+          "effects": { "setFlags": ["fuse_installed"] }
+        },
+        {
+          "kind": "interact",
+          "id": "breaker",
+          "label": "Flip the breaker",
+          "requires": { "flags": ["fuse_installed"] },
+          "text": "The breaker thunks over and the lights hum on.",
+          "rejectText": "The breaker flips loosely and nothing happens. One of the fuse slots is empty.",
+          "effects": { "setFlags": ["lights_on"] }
+        },
+        { "kind": "inspect", "requires": { "flags": ["fuse_installed"] }, "text": "Every slot in the fuse box is filled." },
+        { "kind": "inspect", "text": "A grey fuse box. One of the slots is empty." }
+      ]
+    },
+    {
+      "id": "cabinet_a",
+      "name": "Left cabinet",
+      "view": "utility",
+      "box": { "x": 40, "y": 30, "w": 24, "h": 44 },
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "cabinet_key",
+          "consume": false,
+          "text": "The key turns and the cabinet door swings open.",
+          "effects": { "setFlags": ["cabinet_a_open"] }
+        },
+        { "kind": "take", "item": "gold_token", "requires": { "flags": ["cabinet_a_open"] }, "text": "You take the gold token." },
+        { "kind": "inspect", "requires": { "flags": ["cabinet_a_open"] }, "text": "The open left cabinet." },
+        { "kind": "inspect", "text": "A locked metal cabinet with an A stencilled on the door." }
+      ]
+    },
+    {
+      "id": "cabinet_b",
+      "name": "Right cabinet",
+      "view": "utility",
+      "box": { "x": 68, "y": 30, "w": 24, "h": 44 },
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "cabinet_key",
+          "consume": false,
+          "text": "The key turns and the cabinet door swings open.",
+          "effects": { "setFlags": ["cabinet_b_open"] }
+        },
+        { "kind": "take", "item": "old_photo", "requires": { "flags": ["cabinet_b_open"] }, "text": "You take the old photograph." },
+        { "kind": "inspect", "requires": { "flags": ["cabinet_b_open"] }, "text": "The open right cabinet." },
+        { "kind": "inspect", "text": "A locked metal cabinet with a B stencilled on the door." }
+      ]
+    },
+    {
+      "id": "rug",
+      "name": "Rug",
+      "view": "door",
+      "box": { "x": 10, "y": 74, "w": 36, "h": 16 },
+      "icon": "🧶",
+      "interactions": [
+        { "kind": "inspect", "text": "You lift the corner of the rug. Underneath is a torn scrap of paper: \"...and ends with 1 9.\"", "effects": { "setFlags": ["knows_code_b"] } }
+      ]
+    },
+    {
+      "id": "door_sign",
+      "name": "Brass plaque",
+      "view": "door",
+      "box": { "x": 70, "y": 14, "w": 22, "h": 10 },
+      "icon": "🪧",
+      "interactions": [
+        { "kind": "inspect", "text": "An engraved plaque: THREE TOKENS OPEN THE WAY." }
+      ]
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "view": "door",
+      "box": { "x": 50, "y": 26, "w": 24, "h": 48 },
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "insert_tokens",
+          "label": "Insert the tokens",
+          "requires": { "items": ["brass_token", "silver_token", "gold_token"] },
+          "text": "The tokens drop into the slots one by one. With a deep clunk, the door swings open. You're out!",
+          "rejectText": "The door has three token-shaped slots. You don't have three tokens yet.",
+          "effects": { "setFlags": ["escaped"], "removeItems": ["brass_token", "silver_token", "gold_token"] }
+        },
+        { "kind": "inspect", "text": "A heavy oak door with three round slots set into a brass plate." }
+      ]
+    }
+  ]
+}

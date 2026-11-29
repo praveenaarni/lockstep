@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "id": "broken-07-clue-locked-away",
+  "title": "The code is inside the cabinet the key might not open",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "key",
+      "name": "Key",
+      "icon": "🔑"
+    },
+    {
+      "id": "junk",
+      "name": "Old newspaper",
+      "icon": "📰"
+    }
+  ],
+  "flags": [
+    "a_open",
+    "b_open",
+    "knows_code",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "key_spot",
+      "name": "Table with key",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key",
+          "text": "A key."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "cabinet_a",
+      "name": "Cabinet A",
+      "icon": "🗄️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "A opens; the key snaps.",
+          "effects": {
+            "setFlags": [
+              "a_open"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "requires": {
+            "flags": [
+              "a_open"
+            ]
+          },
+          "text": "Inside, painted on the back wall: 2 5 8 0.",
+          "effects": {
+            "setFlags": [
+              "knows_code"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "Cabinet A, locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "cabinet_b",
+      "name": "Cabinet B",
+      "icon": "🗄️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "The key turns. Cabinet B opens.",
+          "effects": {
+            "setFlags": [
+              "b_open"
+            ]
+          }
+        },
+        {
+          "kind": "take",
+          "item": "junk",
+          "requires": {
+            "flags": [
+              "b_open"
+            ]
+          },
+          "text": "You take the junk."
+        },
+        {
+          "kind": "inspect",
+          "text": "Cabinet B, locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "keypad_door",
+      "name": "Keypad door",
+      "icon": "🔢",
+      "interactions": [
+        {
+          "kind": "enter",
+          "input": {
+            "kind": "digits",
+            "length": 4
+          },
+          "answer": "2580",
+          "clues": [
+            "knows_code"
+          ],
+          "text": "Out.",
+          "rejectText": "Buzz.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A door with a keypad."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

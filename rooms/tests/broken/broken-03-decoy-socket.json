@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "id": "broken-03-decoy-socket",
+  "title": "A second socket that eats the fuse",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "fuse",
+      "name": "Fuse",
+      "icon": "🔌"
+    }
+  ],
+  "flags": [
+    "fuse_in",
+    "lights_on",
+    "decoy_lit",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "fuse_spot",
+      "name": "Table with fuse",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "fuse",
+          "text": "A fuse."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "decoy",
+      "name": "Desk lamp socket",
+      "icon": "🪔",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "fuse",
+          "consume": true,
+          "text": "The lamp glows faintly. The fuse is stuck in there now.",
+          "effects": {
+            "setFlags": [
+              "decoy_lit"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A small socket in a desk lamp."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "fuse_box",
+      "name": "Fuse box",
+      "icon": "⚡",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "fuse",
+          "consume": true,
+          "text": "Click.",
+          "effects": {
+            "setFlags": [
+              "fuse_in"
+            ]
+          }
+        },
+        {
+          "kind": "interact",
+          "id": "breaker",
+          "label": "Flip the breaker",
+          "requires": {
+            "flags": [
+              "fuse_in"
+            ]
+          },
+          "rejectText": "Nothing.",
+          "text": "Lights on.",
+          "effects": {
+            "setFlags": [
+              "lights_on"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A fuse box."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the door",
+          "requires": {
+            "flags": [
+              "lights_on"
+            ]
+          },
+          "rejectText": "You cannot find the handle in the dark.",
+          "text": "The door opens. You are out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ],
+            "removeItems": []
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

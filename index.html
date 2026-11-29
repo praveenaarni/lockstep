@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lockstep</title>
+    <link rel="stylesheet" href="/src/web/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">🔐</span>
+        <span class="brand-name">Lockstep</span>
+      </div>
+      <label class="room-picker">
+        Room
+        <select id="room-select" aria-label="Choose a room"></select>
+      </label>
+      <div class="toolbar">
+        <button id="btn-save" type="button" title="Save progress to this browser">Save</button>
+        <button id="btn-restart" type="button" title="Start this room over">Restart</button>
+        <button id="btn-solve" type="button" class="accent" title="Check this room for softlocks">Run solver</button>
+        <span id="save-status" class="save-status" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="scene-column">
+        <div class="view-nav">
+          <button id="view-prev" type="button" aria-label="Previous wall">‹</button>
+          <h2 id="view-name" class="view-name">Room</h2>
+          <button id="view-next" type="button" aria-label="Next wall">›</button>
+        </div>
+        <div id="scene" class="scene" aria-label="Room scene"></div>
+        <nav id="view-tabs" class="view-tabs" aria-label="Walls"></nav>
+      </section>
+
+      <aside class="side-column">
+        <section class="panel">
+          <h3>Inventory <span id="inventory-hint" class="hint"></span></h3>
+          <div id="inventory" class="inventory"></div>
+        </section>
+        <section class="panel log-panel">
+          <h3>Log <span id="action-count" class="hint"></span></h3>
+          <ol id="log" class="log" aria-live="polite"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <div id="popover" class="popover" hidden></div>
+    <div id="modal" class="modal" hidden></div>
+
+    <script type="module" src="/src/web/main.ts"></script>
+  </body>
+</html>

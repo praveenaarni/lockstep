@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "id": "good-03-two-keys",
+  "title": "Two cabinets, two single-use keys",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "key1",
+      "name": "Brass key",
+      "icon": "🔑"
+    },
+    {
+      "id": "key2",
+      "name": "Iron key",
+      "icon": "🗝️"
+    },
+    {
+      "id": "token",
+      "name": "Token",
+      "icon": "🪙"
+    },
+    {
+      "id": "junk",
+      "name": "Old newspaper",
+      "icon": "📰"
+    }
+  ],
+  "flags": [
+    "a_open",
+    "b_open",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "key1_spot",
+      "name": "Table with key1",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key1",
+          "text": "You pick up the brass key."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "key2_spot",
+      "name": "Table with key2",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key2",
+          "text": "You pick up the iron key."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "cabinet_a",
+      "name": "Cabinet A",
+      "icon": "🗄️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key1",
+          "consume": true,
+          "text": "Cabinet A opens; the key snaps.",
+          "effects": {
+            "setFlags": [
+              "a_open"
+            ]
+          }
+        },
+        {
+          "kind": "use",
+          "item": "key2",
+          "consume": true,
+          "text": "Cabinet A opens; the key snaps.",
+          "effects": {
+            "setFlags": [
+              "a_open"
+            ]
+          }
+        },
+        {
+          "kind": "take",
+          "item": "token",
+          "requires": {
+            "flags": [
+              "a_open"
+            ]
+          },
+          "text": "You take the token."
+        },
+        {
+          "kind": "inspect",
+          "text": "Cabinet A, locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "cabinet_b",
+      "name": "Cabinet B",
+      "icon": "🗄️",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key1",
+          "consume": true,
+          "text": "Cabinet B opens; the key snaps.",
+          "effects": {
+            "setFlags": [
+              "b_open"
+            ]
+          }
+        },
+        {
+          "kind": "use",
+          "item": "key2",
+          "consume": true,
+          "text": "Cabinet B opens; the key snaps.",
+          "effects": {
+            "setFlags": [
+              "b_open"
+            ]
+          }
+        },
+        {
+          "kind": "take",
+          "item": "junk",
+          "requires": {
+            "flags": [
+              "b_open"
+            ]
+          },
+          "text": "You take the newspaper."
+        },
+        {
+          "kind": "inspect",
+          "text": "Cabinet B, locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the door",
+          "requires": {
+            "items": [
+              "token"
+            ]
+          },
+          "rejectText": "The door wants a token.",
+          "text": "The door opens. You are out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ],
+            "removeItems": [
+              "token"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 40,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

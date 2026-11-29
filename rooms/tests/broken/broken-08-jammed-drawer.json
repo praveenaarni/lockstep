@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "id": "broken-08-jammed-drawer",
+  "title": "Forcing the drawer jams it forever",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "key",
+      "name": "Key",
+      "icon": "🔑"
+    }
+  ],
+  "flags": [
+    "knows_order",
+    "drawer_open",
+    "drawer_jammed",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "painting",
+      "name": "Painting",
+      "icon": "🖼️",
+      "interactions": [
+        {
+          "kind": "inspect",
+          "text": "red, blue, green.",
+          "effects": {
+            "setFlags": [
+              "knows_order"
+            ]
+          }
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "books",
+      "name": "Books",
+      "icon": "📚",
+      "interactions": [
+        {
+          "kind": "enter",
+          "input": {
+            "kind": "order",
+            "options": [
+              "red",
+              "green",
+              "blue"
+            ]
+          },
+          "answer": "red,blue,green",
+          "clues": [
+            "knows_order"
+          ],
+          "requires": {
+            "notFlags": [
+              "drawer_jammed"
+            ]
+          },
+          "text": "A drawer slides out.",
+          "rejectText": "Nothing moves.",
+          "effects": {
+            "setFlags": [
+              "drawer_open"
+            ]
+          }
+        },
+        {
+          "kind": "interact",
+          "id": "force",
+          "label": "Force the drawer with a book",
+          "requires": {
+            "notFlags": [
+              "drawer_open"
+            ]
+          },
+          "rejectText": "It is already open.",
+          "text": "The spine snaps and something wedges inside the mechanism.",
+          "effects": {
+            "setFlags": [
+              "drawer_jammed"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "Books, and a seam where a drawer might be."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "drawer",
+      "name": "Drawer",
+      "icon": "🗄️",
+      "visible": {
+        "flags": [
+          "drawer_open"
+        ]
+      },
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key",
+          "text": "A key."
+        },
+        {
+          "kind": "inspect",
+          "text": "Open drawer."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "Out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "Locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

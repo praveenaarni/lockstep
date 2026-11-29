@@ -1,0 +1,120 @@
+# Lockstep
+
+A single-player escape room that runs in the browser, plus a solver that proves
+the room can always be finished.
+
+Rooms are data files. The player clicks on objects, collects items, and
+combines clues to open locks. Alongside the game, the solver explores every
+reachable game state and checks that the final door can still be opened from
+each one. If the player can get stuck for good (a *softlock*, for example by
+using the only key on the wrong cabinet), the solver prints the shortest
+sequence of actions that gets there.
+
+## Quick start
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open the printed URL. The room picker in the top bar switches between the real
+room (**The Locked Study**), the deliberately broken copy, and the test rooms.
+**Run solver** checks the current room in the browser. Progress is saved to
+`localStorage` after every action; close the tab and come back.
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests, the softlock suite, trace replay, save/reload, and the speed check |
+| `npm run suite` | Solver verdict for every room as a table, compared with the answer key |
+| `npm run solve -- rooms/study-broken.json` | Solve one room and print the trace |
+| `npm run validate -- rooms/study.json` | Check a room file and list every problem |
+| `npm run bench` | Time the solver on the full room (budget: 10 s) |
+| `npm run build` | Typecheck and produce a static site in `dist/` |
+
+## Layout
+
+```
+rooms/
+  study.json                the six-puzzle room the demo plays
+  study-broken.json         same room, but the cabinet key snaps off: the planted softlock
+  tests/good/*.json         5 rooms the solver must pass          }  the answer key:
+  tests/broken/*.json       10 rooms with one known softlock each }  agents may not edit
+  tests/expected.json       the verdict (and trace length) each room must get
+src/
+  rules/     the shared rules module: room types, validator, and the engine
+             (availableActions + apply). The game and the solver both import it.
+  solver/    breadth-first search over game states + backward reachability from the goal
+  harness/   trace replay and an independent "is this state stuck?" search
+  save/      save-file format and storage adapter
+  web/       the point-and-click interface (plain HTML, CSS, TypeScript via Vite)
+  cli/       solve, validate, suite, bench
+test/        Vitest suites; CI runs them on every commit
+docs/        room file format, demo script, agent prompt log
+```
+
+## How the pieces fit
+
+**One rules module.** `src/rules/engine.ts` is the only code that knows what an
+action does. `availableActions(room, state)` lists every state-changing move,
+and `apply(room, state, action)` performs one, returning the new state or a
+rejection message. The browser sends player clicks through `apply`; the solver
+expands states with `availableActions` and `apply`. There is no second copy of
+the rules anywhere, so the two cannot disagree. Changes to `src/rules/` need
+review from both team members before they merge.
+
+**What counts as a state.** Flags (sorted) plus, for every item, whether it is
+still in the world, in the inventory, or gone. The wall the player is looking
+at, the message log, and the order items were collected are not part of the
+state: none of them change what is reachable, so the solver ignores them. That
+keeps the search small; the full room has 138 reachable states.
+
+**Fair play.** A lock that takes a code lists which knowledge flags a player
+needs before they could know the answer. The solver only tries the answer once
+those flags are set, so it proves the room is finishable by a player who finds
+the clues, not one who guesses. The game itself still accepts a correct guess
+at any time.
+
+**Softlock verdicts.** `solve(room)` does a breadth-first search from the start
+and then walks backwards from every winning state. A reachable state the
+backward walk never touches is a softlock, and because BFS discovers states in
+order of distance, the first such state has the shortest trace. Verdicts are
+`ok`, `softlock` (with trace and stuck state), or `unsolvable` (stuck from the
+first move).
+
+## The checks
+
+Everything below runs on every commit (`.github/workflows/ci.yml`).
+
+- **Softlock suite.** 10 broken rooms, each with one known softlock, and 5
+  known-good rooms. The solver must flag all 10 and pass all 5, and where the
+  answer key gives a trace length, the trace must be that short.
+- **Trace replay.** Every softlock trace is replayed step by step through the
+  real engine. Every step must be accepted and the final state must be stuck
+  according to `src/harness`, an exhaustive search written separately from the
+  solver. Every state before the last must still have been winnable, which
+  confirms the trace is shortest.
+- **Save and reload.** Random action sequences are stopped at random points,
+  saved, and reloaded. The reloaded state must be identical and the solver
+  must give the same verdict on both.
+- **Solver speed.** The full room must solve in under 10 seconds. It currently
+  takes a few milliseconds; `npm run bench` prints the number.
+- **Answer key lock.** A pull request that touches `rooms/tests/` fails CI.
+  Changing the answer key is a deliberate act done directly on `main`.
+
+## A note on independence
+
+The proposal has Shreya write the test rooms without looking at the solver and
+Praveena write the solver without seeing the rooms. In this first build, one
+author (an agent) wrote both, so the suite currently checks that the solver
+and the rooms agree with each other, not that an independent party agrees with
+the solver. Replacing `rooms/tests/` with independently written rooms is the
+next step; the format is documented in `docs/room-format.md`.
+
+## Credits
+
+Puzzle text and room design by the Lockstep team. Icons are standard emoji;
+no third-party art is bundled yet. If Kenney assets are added later, credit
+them here as their licence asks.

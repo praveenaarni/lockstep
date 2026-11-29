@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "id": "good-04-code-and-clues",
+  "title": "Keypad with the code split across two notes",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "token",
+      "name": "Token",
+      "icon": "🪙"
+    },
+    {
+      "id": "pebble",
+      "name": "Pebble",
+      "icon": "🪨"
+    }
+  ],
+  "flags": [
+    "knows_a",
+    "knows_b",
+    "box_open",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "note_a",
+      "name": "Note on the wall",
+      "icon": "📝",
+      "interactions": [
+        {
+          "kind": "inspect",
+          "text": "\"First two digits: 3 1\"",
+          "effects": {
+            "setFlags": [
+              "knows_a"
+            ]
+          }
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "note_b",
+      "name": "Note under the chair",
+      "icon": "📝",
+      "interactions": [
+        {
+          "kind": "inspect",
+          "text": "\"Last two digits: 4 1\"",
+          "effects": {
+            "setFlags": [
+              "knows_b"
+            ]
+          }
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "pebble_spot",
+      "name": "Table with pebble",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "pebble",
+          "text": "You pick up a pebble. It is just a pebble."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "lockbox",
+      "name": "Lockbox",
+      "icon": "🔢",
+      "interactions": [
+        {
+          "kind": "enter",
+          "input": {
+            "kind": "digits",
+            "length": 4
+          },
+          "answer": "3141",
+          "clues": [
+            "knows_a",
+            "knows_b"
+          ],
+          "text": "Click. A token.",
+          "rejectText": "Buzz.",
+          "effects": {
+            "setFlags": [
+              "box_open"
+            ],
+            "giveItems": [
+              "token"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A lockbox with a keypad."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "interact",
+          "id": "open",
+          "label": "Open the door",
+          "requires": {
+            "items": [
+              "token"
+            ]
+          },
+          "rejectText": "The door wants a token.",
+          "text": "The door opens. You are out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ],
+            "removeItems": [
+              "token"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A locked door."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 40,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}

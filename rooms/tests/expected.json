@@ -1,0 +1,80 @@
+{
+  "_readme": "Answer key for the softlock suite. Agents may not edit this file or the rooms beside it; see README.",
+  "study": {
+    "verdict": "ok",
+    "note": "The full six-puzzle room."
+  },
+  "study-broken": {
+    "verdict": "softlock",
+    "note": "The full room with the cabinet key consumed on use. The trace must end by using the key on the right cabinet."
+  },
+  "good-01-key-and-door": {
+    "verdict": "ok",
+    "note": "Smallest possible room: take key, use key on door."
+  },
+  "good-02-reusable-key": {
+    "verdict": "ok",
+    "note": "Opening the wrong cabinet first is harmless because the key stays in the inventory."
+  },
+  "good-03-two-keys": {
+    "verdict": "ok",
+    "note": "Either key opens either cabinet and a key cannot be wasted on an already-open cabinet, so there is always a key left for A."
+  },
+  "good-04-code-and-clues": {
+    "verdict": "ok",
+    "note": "Nothing is consumable; the only ordering constraint is reading both notes before the code."
+  },
+  "good-05-dark-room": {
+    "verdict": "ok",
+    "note": "A strict chain of four puzzles with one consumable (the fuse) that has exactly one use."
+  },
+  "broken-01-consumed-key-wrong-cabinet": {
+    "verdict": "softlock",
+    "traceLength": 2,
+    "note": "Use the only key on cabinet B and it is gone; A (with the token) can never open."
+  },
+  "broken-02-circular-fuse": {
+    "verdict": "unsolvable",
+    "note": "Stuck from the first move: the fuse needs the lights, the lights need the fuse. The validator cannot see this; only the solver can."
+  },
+  "broken-03-decoy-socket": {
+    "verdict": "softlock",
+    "traceLength": 2,
+    "note": "The only fuse fits a useless socket too and is consumed there."
+  },
+  "broken-04-valve-jams-shut": {
+    "verdict": "softlock",
+    "traceLength": 2,
+    "note": "Open then shut: the flag the door needs is cleared and can never be set again."
+  },
+  "broken-05-token-in-fire": {
+    "verdict": "softlock",
+    "traceLength": 2,
+    "note": "A needed item can be destroyed by an unrelated interaction."
+  },
+  "broken-06-pull-the-fuse": {
+    "verdict": "softlock",
+    "traceLength": 3,
+    "note": "Install, then pull the fuse before looking at the painting: the lights are gone for good and the book order is never learned. Pulling after reading the painting is harmless, so the solver must find the ordering that hurts."
+  },
+  "broken-07-clue-locked-away": {
+    "verdict": "softlock",
+    "traceLength": 2,
+    "note": "Same key mistake as broken-01, but what is lost is knowledge (the code), not an item."
+  },
+  "broken-08-jammed-drawer": {
+    "verdict": "softlock",
+    "traceLength": 1,
+    "note": "A one-action softlock: a flag that permanently blocks the only path."
+  },
+  "broken-09-painting-taken-down": {
+    "verdict": "softlock",
+    "traceLength": 1,
+    "note": "Destroying the clue hotspot before the lights are on. Doing it after reading the painting is fine."
+  },
+  "broken-10-alarm-cabinet": {
+    "verdict": "softlock",
+    "traceLength": 2,
+    "note": "Nothing is consumed; a permanent flag blocks the exit. Tests flag-based locks rather than item loss."
+  }
+}

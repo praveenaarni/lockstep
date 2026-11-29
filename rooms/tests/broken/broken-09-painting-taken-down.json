@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "id": "broken-09-painting-taken-down",
+  "title": "The clue can be removed before it is readable",
+  "start": {
+    "view": "room"
+  },
+  "views": [
+    {
+      "id": "room",
+      "name": "Room"
+    }
+  ],
+  "items": [
+    {
+      "id": "fuse",
+      "name": "Fuse",
+      "icon": "🔌"
+    },
+    {
+      "id": "key",
+      "name": "Key",
+      "icon": "🔑"
+    }
+  ],
+  "flags": [
+    "fuse_in",
+    "lights_on",
+    "knows_order",
+    "drawer_open",
+    "painting_gone",
+    "escaped"
+  ],
+  "goal": {
+    "flag": "escaped"
+  },
+  "hotspots": [
+    {
+      "id": "fuse_spot",
+      "name": "Table with fuse",
+      "icon": "🪑",
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "fuse",
+          "text": "A fuse."
+        },
+        {
+          "kind": "inspect",
+          "text": "A bare table."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "fuse_box",
+      "name": "Fuse box",
+      "icon": "⚡",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "fuse",
+          "consume": true,
+          "text": "Click.",
+          "effects": {
+            "setFlags": [
+              "fuse_in"
+            ]
+          }
+        },
+        {
+          "kind": "interact",
+          "id": "breaker",
+          "label": "Flip the breaker",
+          "requires": {
+            "flags": [
+              "fuse_in"
+            ]
+          },
+          "rejectText": "Nothing.",
+          "text": "Lights on.",
+          "effects": {
+            "setFlags": [
+              "lights_on"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "A fuse box."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "painting",
+      "name": "Painting",
+      "icon": "🖼️",
+      "visible": {
+        "notFlags": [
+          "painting_gone"
+        ]
+      },
+      "interactions": [
+        {
+          "kind": "inspect",
+          "requires": {
+            "flags": [
+              "lights_on"
+            ]
+          },
+          "text": "green, red, blue.",
+          "effects": {
+            "setFlags": [
+              "knows_order"
+            ]
+          }
+        },
+        {
+          "kind": "interact",
+          "id": "remove",
+          "label": "Take the painting down",
+          "text": "You lift it off the hook. It slips, and the canvas tears right through.",
+          "effects": {
+            "setFlags": [
+              "painting_gone"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "Too dark."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 52,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "books",
+      "name": "Books",
+      "icon": "📚",
+      "interactions": [
+        {
+          "kind": "enter",
+          "input": {
+            "kind": "order",
+            "options": [
+              "red",
+              "green",
+              "blue"
+            ]
+          },
+          "answer": "green,red,blue",
+          "clues": [
+            "knows_order"
+          ],
+          "text": "A drawer.",
+          "rejectText": "Nothing.",
+          "effects": {
+            "setFlags": [
+              "drawer_open"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "Books."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 75,
+        "y": 10,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "drawer",
+      "name": "Drawer",
+      "icon": "🗄️",
+      "visible": {
+        "flags": [
+          "drawer_open"
+        ]
+      },
+      "interactions": [
+        {
+          "kind": "take",
+          "item": "key",
+          "text": "A key."
+        },
+        {
+          "kind": "inspect",
+          "text": "Open drawer."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 6,
+        "y": 40,
+        "w": 18,
+        "h": 22
+      }
+    },
+    {
+      "id": "exit_door",
+      "name": "Exit door",
+      "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "use",
+          "item": "key",
+          "consume": true,
+          "text": "Out.",
+          "effects": {
+            "setFlags": [
+              "escaped"
+            ]
+          }
+        },
+        {
+          "kind": "inspect",
+          "text": "Locked."
+        }
+      ],
+      "view": "room",
+      "box": {
+        "x": 29,
+        "y": 40,
+        "w": 18,
+        "h": 22
+      }
+    }
+  ]
+}
