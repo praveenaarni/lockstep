@@ -89,9 +89,20 @@ export interface Hotspot {
   interactions: Interaction[];
 }
 
+/** Scenery drawn on a wall. Presentation only; nothing here can be clicked. */
+export type DecorKind =
+  | 'window' | 'candelabra' | 'fireplace' | 'cobweb' | 'portrait' | 'bulb' | 'pipes' | 'fan' | 'crates' | 'stain' | 'shelf-clutter';
+
+export interface Decor {
+  kind: DecorKind;
+  box: Box;
+}
+
 export interface View {
   id: string;
   name: string;
+  /** Scenery behind the hotspots on this wall. */
+  decor?: Decor[];
 }
 
 export interface Item {
@@ -125,6 +136,10 @@ export interface RoomFile {
     darkUnlessFlag?: string;
     /** Colors for the drawn walls and floor. Presentation only. */
     palette?: { wall?: string; floor?: string; trim?: string; accent?: string };
+    /** Wall finish. Presentation only; defaults to "panels". */
+    wallpaper?: 'panels' | 'damask' | 'concrete' | 'brick';
+    /** Small living things that fly about the room. Presentation only. */
+    critters?: 'none' | 'moths' | 'flies';
   };
 }
 

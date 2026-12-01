@@ -10,15 +10,138 @@
   "views": [
     {
       "id": "bench",
-      "name": "Workbench"
+      "name": "Workbench",
+      "decor": [
+        {
+          "kind": "bulb",
+          "box": {
+            "x": 76,
+            "y": 0,
+            "w": 16,
+            "h": 36
+          }
+        },
+        {
+          "kind": "shelf-clutter",
+          "box": {
+            "x": 6,
+            "y": 16,
+            "w": 22,
+            "h": 16
+          }
+        },
+        {
+          "kind": "stain",
+          "box": {
+            "x": 58,
+            "y": 84,
+            "w": 20,
+            "h": 8
+          }
+        },
+        {
+          "kind": "pipes",
+          "box": {
+            "x": 0,
+            "y": 1,
+            "w": 100,
+            "h": 6
+          }
+        }
+      ]
     },
     {
       "id": "wall",
-      "name": "Tool wall"
+      "name": "Tool wall",
+      "decor": [
+        {
+          "kind": "pipes",
+          "box": {
+            "x": 0,
+            "y": 1,
+            "w": 100,
+            "h": 7
+          }
+        },
+        {
+          "kind": "fan",
+          "box": {
+            "x": 3,
+            "y": 54,
+            "w": 13,
+            "h": 18
+          }
+        },
+        {
+          "kind": "crates",
+          "box": {
+            "x": 70,
+            "y": 50,
+            "w": 24,
+            "h": 24
+          }
+        },
+        {
+          "kind": "stain",
+          "box": {
+            "x": 20,
+            "y": 86,
+            "w": 16,
+            "h": 7
+          }
+        }
+      ]
     },
     {
       "id": "door",
-      "name": "Shutter"
+      "name": "Shutter",
+      "decor": [
+        {
+          "kind": "pipes",
+          "box": {
+            "x": 0,
+            "y": 1,
+            "w": 100,
+            "h": 7
+          }
+        },
+        {
+          "kind": "bulb",
+          "box": {
+            "x": 6,
+            "y": 0,
+            "w": 14,
+            "h": 34
+          }
+        },
+        {
+          "kind": "crates",
+          "box": {
+            "x": 2,
+            "y": 40,
+            "w": 24,
+            "h": 34
+          }
+        },
+        {
+          "kind": "stain",
+          "box": {
+            "x": 68,
+            "y": 82,
+            "w": 22,
+            "h": 8
+          }
+        },
+        {
+          "kind": "fan",
+          "box": {
+            "x": 80,
+            "y": 14,
+            "w": 14,
+            "h": 20
+          }
+        }
+      ]
     }
   ],
   "items": [
@@ -494,6 +617,8 @@
       "floor": "#3a3b3e",
       "trim": "#2f3134",
       "accent": "#f2b134"
-    }
+    },
+    "wallpaper": "concrete",
+    "critters": "flies"
   }
 }

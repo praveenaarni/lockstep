@@ -114,3 +114,64 @@ export function shadowFor(cx: number, cy: number): { dx: number; dy: number } {
   const dy = 4 + ((cy - LIGHT.y) / 92) * 12;
   return { dx, dy };
 }
+
+// ---------------------------------------------------------------------------
+// Scenery. Nothing here is clickable; it sits on its own layer behind the objects.
+
+import type { Decor } from '../rules';
+
+export function renderDecor(d: Decor, pal: Palette): string {
+  switch (d.kind) {
+    case 'window':
+      return `<div class="decor window">
+  <div class="pane"><div class="sky"><i class="moon"></i><i class="cloud c1"></i><i class="cloud c2"></i></div><div class="rain"></div><div class="rain r2"></div><div class="mullion v"></div><div class="mullion h"></div><div class="glass"></div></div>
+  <div class="curtain left"></div><div class="curtain right"></div><div class="rod"></div><div class="sill"></div>
+</div>`;
+    case 'candelabra':
+      return `<div class="decor candelabra">
+  ${[0, 1, 2].map((i) => `<div class="candle c${i}"><i class="flame"></i><i class="wax"></i></div>`).join('')}
+  <div class="arm"></div><div class="stem"></div><div class="foot"></div><div class="glow"></div>
+</div>`;
+    case 'fireplace':
+      return `<div class="decor fireplace">
+  <div class="mantel"></div><div class="surround"></div>
+  <div class="hearth"><div class="embers"></div><i class="log l1"></i><i class="log l2"></i><i class="fl f1"></i><i class="fl f2"></i><i class="fl f3"></i><div class="sparks"></div></div>
+  <div class="guard"></div><div class="fireglow"></div>
+</div>`;
+    case 'cobweb':
+      return `<svg class="decor cobweb" viewBox="0 0 100 100" preserveAspectRatio="none">
+  ${[12, 26, 42, 60, 80].map((r) => `<path d="M0 ${r} Q ${r * 0.55} ${r * 0.55} ${r} 0" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/>`).join('')}
+  ${[0, 18, 36, 54, 72, 90].map((a) => { const t = (a * Math.PI) / 180; return `<line x1="0" y1="0" x2="${Math.cos(t) * 100}" y2="${Math.sin(t) * 100}" stroke="rgba(255,255,255,0.3)" stroke-width="0.7"/>`; }).join('')}
+</svg>`;
+    case 'portrait':
+      return `<div class="decor portrait"><div class="oval"><i class="head"></i><i class="shoulders"></i></div></div>`;
+    case 'bulb':
+      return `<div class="decor bulb-rig"><div class="bulb-swing" data-part="bulb"><i class="cord"></i><i class="socket"></i><i class="bulb"></i><i class="bulb-glow"></i></div></div>`;
+    case 'pipes':
+      return `<div class="decor pipes"><i class="pipe p1"></i><i class="pipe p2"></i><i class="joint j1"></i><i class="joint j2"></i><i class="joint j3"></i><i class="valve"></i><div class="steam"><b></b><b></b><b></b></div></div>`;
+    case 'fan':
+      return `<div class="decor fan"><div class="cage"></div><div class="blades"><i></i><i></i><i></i></div><div class="hub"></div></div>`;
+    case 'crates':
+      return `<div class="decor crates"><div class="crate a"></div><div class="crate b"></div><div class="crate c"></div></div>`;
+    case 'stain':
+      return `<div class="decor stain"></div>`;
+    case 'shelf-clutter':
+      return `<div class="decor clutter"><i class="jar"></i><i class="tin"></i><i class="jar small"></i><i class="bottle"></i><i class="plank"></i></div>`;
+  }
+  return '';
+}
+
+export function wallpaperFor(kind: string | undefined, pal: Palette): string {
+  const w = encodeURIComponent(pal.wall);
+  switch (kind) {
+    case 'damask':
+      // A repeating fleur motif, drawn once, tiled by CSS.
+      return `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='96' viewBox='0 0 80 96'><rect width='80' height='96' fill='${w}'/><g fill='none' stroke='rgba(255,230,180,0.16)' stroke-width='1.4'><path d='M40 8c-10 14-10 26 0 40c10-14 10-26 0-40z'/><path d='M40 48c-14 0-22 8-22 20c12 0 20-6 22-20c2 14 10 20 22 20c0-12-8-20-22-20z'/><circle cx='40' cy='78' r='4'/><path d='M0 0c6 4 10 10 10 16M80 0c-6 4-10 10-10 16M0 96c6-4 10-10 10-16M80 96c-6-4-10-10-10-16'/></g></svg>")`;
+    case 'concrete':
+      return `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='${w}'/><g fill='rgba(0,0,0,0.12)'><circle cx='14' cy='22' r='1.6'/><circle cx='70' cy='9' r='1.1'/><circle cx='98' cy='48' r='2'/><circle cx='40' cy='80' r='1.3'/><circle cx='86' cy='104' r='1.7'/><circle cx='20' cy='106' r='1'/></g><g stroke='rgba(255,255,255,0.05)' stroke-width='1'><path d='M0 60h120M60 0v120'/></g><path d='M30 30l12 26M78 70l-8 18' stroke='rgba(0,0,0,0.18)' stroke-width='0.8' fill='none'/></svg>")`;
+    case 'brick':
+      return `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='48'><rect width='96' height='48' fill='%235a3a2e'/><g fill='${w}'><rect x='1' y='1' width='46' height='22' rx='1'/><rect x='49' y='1' width='46' height='22' rx='1'/><rect x='-23' y='25' width='46' height='22' rx='1'/><rect x='25' y='25' width='46' height='22' rx='1'/><rect x='73' y='25' width='46' height='22' rx='1'/></g></svg>")`;
+    default:
+      return '';
+  }
+}

@@ -11,6 +11,7 @@ export interface ValidationResult {
 }
 
 const KINDS = new Set(['inspect', 'take', 'use', 'enter', 'interact']);
+const DECOR = new Set(['window', 'candelabra', 'fireplace', 'cobweb', 'portrait', 'bulb', 'pipes', 'fan', 'crates', 'stain', 'shelf-clutter']);
 const SURFACES = new Set(['none', 'frame', 'shelf', 'cabinet', 'door', 'panel', 'floor', 'table', 'clock', 'keypad', 'fusebox', 'vent', 'drawer', 'books']);
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
@@ -52,6 +53,19 @@ export function validateRoom(input: unknown): ValidationResult {
       if (viewIds.has(view.id)) err(`${path}.id`, `duplicate view id "${view.id}"`);
       viewIds.add(view.id);
       if (typeof view.name !== 'string' || view.name === '') err(`${path}.name`, 'expected a non-empty string');
+      if (view.decor !== undefined) {
+        if (!Array.isArray(view.decor)) err(`${path}.decor`, 'expected an array of { kind, box }');
+        else view.decor.forEach((d, di) => {
+          const dp = `${path}.decor[${di}]`;
+          if (!isRecord(d)) return err(dp, 'expected an object');
+          if (typeof d.kind !== 'string' || !DECOR.has(d.kind)) err(`${dp}.kind`, `expected one of ${[...DECOR].join(', ')}, got ${JSON.stringify(d.kind)}`);
+          if (!isRecord(d.box)) err(`${dp}.box`, 'expected { x, y, w, h } in percent');
+          else for (const k of ['x', 'y', 'w', 'h'] as const) {
+            const val = d.box[k];
+            if (typeof val !== 'number' || val < -20 || val > 120) err(`${dp}.box.${k}`, `expected a number, got ${JSON.stringify(val)}`);
+          }
+        });
+      }
     });
   }
 
@@ -141,6 +155,12 @@ export function validateRoom(input: unknown): ValidationResult {
       if (room.presentation.darkUnlessFlag !== undefined) {
         const f = room.presentation.darkUnlessFlag;
         if (typeof f !== 'string' || !flagIds.has(f)) err('presentation.darkUnlessFlag', `unknown flag ${JSON.stringify(f)}`);
+      }
+      if (room.presentation.wallpaper !== undefined && !['panels', 'damask', 'concrete', 'brick'].includes(room.presentation.wallpaper as string)) {
+        err('presentation.wallpaper', `expected panels, damask, concrete or brick, got ${JSON.stringify(room.presentation.wallpaper)}`);
+      }
+      if (room.presentation.critters !== undefined && !['none', 'moths', 'flies'].includes(room.presentation.critters as string)) {
+        err('presentation.critters', `expected none, moths or flies, got ${JSON.stringify(room.presentation.critters)}`);
       }
       if (room.presentation.palette !== undefined) {
         const pal = room.presentation.palette;

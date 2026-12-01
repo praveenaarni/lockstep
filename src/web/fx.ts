@@ -280,6 +280,39 @@ export class Sfx {
   hint(): void { this.tone(523, 120, 'sine', 0, 0.03); }
   win(): void { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 220, 'triangle', i * 0.12, 0.05)); }
   trap(): void { this.tone(140, 400, 'sawtooth', 0, 0.05, 60); }
+  /** A rumble: filtered noise with a slow decay. */
+  thunder(): void {
+    if (!this.enabled) return;
+    try {
+      const Ctor = (window as Window & { AudioContext?: typeof AudioContext }).AudioContext;
+      if (!Ctor) return;
+      this.ctx ??= new Ctor();
+      const ctx = this.ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const seconds = 2.4;
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < data.length; i++) {
+        // Brown-ish noise: integrate white noise and leak it back.
+        last = (last + (Math.random() * 2 - 1) * 0.04) * 0.985;
+        data[i] = last * 6;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(220, ctx.currentTime);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
+      src.connect(filter).connect(g).connect(ctx.destination);
+      src.start();
+    } catch {
+      /* no audio here */
+    }
+  }
 }
 
 /** Drag an inventory item onto a hotspot. Click still works; a drag is a move of more than a few pixels. */
@@ -343,4 +376,229 @@ export function makeDraggable(item: HTMLElement, icon: string, onDrop: (hotspotI
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Living things and weather.
+
+export type CritterKind = 'none' | 'moths' | 'flies';
+
+interface Critter {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  phase: number;
+  seed: number;
+  size: number;
+}
+
+/**
+ * Moths and flies on their own canvas. Each one steers toward the brightest
+ * light it knows about (the torch in the dark, otherwise a candle, bulb or the
+ * ceiling light) with wander noise, a speed limit, and a tendency to orbit once
+ * it is close. A spider lowers itself from the ceiling now and then.
+ */
+export class Critters {
+  private raf = 0;
+  private kind: CritterKind = 'none';
+  private list: Critter[] = [];
+  private last = 0;
+  private spider = { active: false, x: 0, y: 0, target: 0, v: 0, until: 0, next: 0 };
+  /** Light position in scene percent; null means "no light, drift". */
+  light: (() => { x: number; y: number } | null) | null = null;
+  constructor(private canvas: HTMLCanvasElement) {}
+
+  setKind(kind: CritterKind): void {
+    if (kind === this.kind) return;
+    this.kind = kind;
+    this.list = [];
+    if (kind === 'none') this.stop();
+    else this.start();
+  }
+
+  start(): void {
+    if (this.raf || this.kind === 'none' || typeof requestAnimationFrame !== 'function' || reduceMotion()) return;
+    const ctx = this.canvas.getContext?.('2d');
+    if (!ctx) return;
+    this.resize();
+    const n = this.kind === 'moths' ? 3 : 5;
+    while (this.list.length < n) this.list.push(this.spawn());
+    if (this.kind === 'moths') this.spider.next = performance.now() + 12000 + Math.random() * 20000;
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016);
+      this.last = t;
+      const { width: w, height: h } = this.canvas;
+      ctx.clearRect(0, 0, w, h);
+      const lp = this.light?.() ?? null;
+      const L = lp ? { x: (lp.x / 100) * w, y: (lp.y / 100) * h } : null;
+      const moth = this.kind === 'moths';
+      const maxV = moth ? 95 : 190;
+      for (const c of this.list) {
+        // Wander: smooth noise from summed sines on a per-critter seed.
+        const n1 = Math.sin(t / 530 + c.seed) + Math.sin(t / 211 + c.seed * 1.7) * 0.6;
+        const n2 = Math.cos(t / 470 + c.seed * 2.3) + Math.sin(t / 173 + c.seed) * 0.6;
+        let ax = n1 * (moth ? 140 : 420);
+        let ay = n2 * (moth ? 140 : 420);
+        if (L) {
+          const dx = L.x - c.x;
+          const dy = L.y - c.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const near = moth ? 70 : 45;
+          // Seek the light; once close, push sideways so it circles instead of sitting on it.
+          const pull = moth ? 260 : 520;
+          ax += (dx / d) * pull * Math.min(1, d / 120);
+          ay += (dy / d) * pull * Math.min(1, d / 120);
+          if (d < near) {
+            const s = (1 - d / near) * (moth ? 520 : 1400);
+            ax += (-dy / d) * s;
+            ay += (dx / d) * s;
+          }
+        }
+        if (!moth) {
+          // Flies jerk: occasional sharp random impulses.
+          if (Math.random() < dt * 6) {
+            c.vx += (Math.random() - 0.5) * 420;
+            c.vy += (Math.random() - 0.5) * 420;
+          }
+        }
+        c.vx += ax * dt;
+        c.vy += ay * dt;
+        const sp = Math.hypot(c.vx, c.vy);
+        if (sp > maxV) {
+          c.vx = (c.vx / sp) * maxV;
+          c.vy = (c.vy / sp) * maxV;
+        }
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        if (c.x < 0) { c.x = 0; c.vx = Math.abs(c.vx); }
+        if (c.x > w) { c.x = w; c.vx = -Math.abs(c.vx); }
+        if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy); }
+        if (c.y > h * 0.9) { c.y = h * 0.9; c.vy = -Math.abs(c.vy); }
+        c.phase += dt * (moth ? 26 : 90);
+        this.draw(ctx, c, moth, Math.atan2(c.vy, c.vx));
+      }
+      if (moth) this.stepSpider(ctx, t, dt, w, h);
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+
+  private draw(ctx: CanvasRenderingContext2D, c: Critter, moth: boolean, heading: number): void {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(heading);
+    const flap = Math.sin(c.phase);
+    if (moth) {
+      ctx.fillStyle = 'rgba(232, 220, 190, 0.85)';
+      const w = c.size * (0.55 + 0.45 * Math.abs(flap));
+      ctx.beginPath();
+      ctx.ellipse(-c.size * 0.1, -w * 0.6, c.size * 0.9, w * 0.55, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(-c.size * 0.1, w * 0.6, c.size * 0.9, w * 0.55, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(90, 70, 50, 0.9)';
+      ctx.fillRect(-c.size * 0.9, -1, c.size * 1.4, 2);
+    } else {
+      ctx.fillStyle = 'rgba(20, 20, 24, 0.9)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, c.size * 0.5, c.size * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(200, 210, 230, ${0.25 + 0.3 * Math.abs(flap)})`;
+      ctx.beginPath();
+      ctx.ellipse(-c.size * 0.1, -c.size * 0.35, c.size * 0.45, c.size * 0.18, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(-c.size * 0.1, c.size * 0.35, c.size * 0.45, c.size * 0.18, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /** A spider lowers itself on a thread, hangs for a while, then climbs back up. */
+  private stepSpider(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    const s = this.spider;
+    if (!s.active) {
+      if (t > s.next) {
+        s.active = true;
+        s.x = w * (0.1 + Math.random() * 0.8);
+        s.y = -6;
+        s.v = 0;
+        s.target = h * (0.25 + Math.random() * 0.35);
+        s.until = t + 4000 + Math.random() * 5000;
+      } else return;
+    }
+    const goingUp = t > s.until;
+    const target = goingUp ? -12 : s.target;
+    // Spring toward the target height with heavy damping: a thread, not a bungee.
+    const a = (target - s.y) * 9 - s.v * 4.5;
+    s.v += a * dt;
+    s.y += s.v * dt;
+    if (goingUp && s.y < -8) {
+      s.active = false;
+      s.next = t + 25000 + Math.random() * 30000;
+      return;
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(s.x, 0);
+    ctx.lineTo(s.x, s.y);
+    ctx.stroke();
+    ctx.fillStyle = '#15110e';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, 3.2, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#15110e';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const k = (i - 1.5) * 0.5 + Math.sin(t / 150 + i) * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + Math.cos(k) * 8, s.y + Math.sin(k) * 6 + 2);
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - Math.cos(k) * 8, s.y + Math.sin(k) * 6 + 2);
+      ctx.stroke();
+    }
+  }
+
+  stop(): void {
+    if (this.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.canvas.getContext?.('2d')?.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  resize(): void {
+    const r = this.canvas.getBoundingClientRect();
+    this.canvas.width = Math.max(1, Math.round(r.width));
+    this.canvas.height = Math.max(1, Math.round(r.height));
+  }
+
+  private spawn(): Critter {
+    const { width: w, height: h } = this.canvas;
+    return { x: Math.random() * w, y: Math.random() * h * 0.6, vx: 0, vy: 0, phase: Math.random() * 6, seed: Math.random() * 100, size: this.kind === 'moths' ? 5 + Math.random() * 3 : 3 + Math.random() * 1.5 };
+  }
+}
+
+/** Lightning outside the window: a flash every so often, thunder a moment later. */
+export class Lightning {
+  private timer = 0;
+  private enabled = false;
+  constructor(private flashEl: HTMLElement, private thunder: () => void) {}
+  setEnabled(on: boolean): void {
+    if (on === this.enabled) return;
+    this.enabled = on;
+    window.clearTimeout(this.timer);
+    if (on) this.schedule();
+  }
+  private schedule(): void {
+    this.timer = window.setTimeout(() => this.strike(), 9000 + Math.random() * 22000);
+  }
+  strike(): void {
+    if (!this.enabled) return;
+    if (!reduceMotion()) {
+      this.flashEl.classList.remove('flash');
+      void this.flashEl.offsetWidth;
+      this.flashEl.classList.add('flash');
+    }
+    window.setTimeout(() => this.thunder(), 500 + Math.random() * 1200);
+    this.schedule();
+  }
 }

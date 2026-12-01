@@ -26,8 +26,8 @@ import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../sol
 import { canReachGoal } from '../harness';
 import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
 import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
-import { Camera, Dust, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
-import { renderBody, shadowFor, type Palette } from './art';
+import { Camera, Critters, Dust, Lightning, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
+import { renderBody, renderDecor, shadowFor, wallpaperFor, type Palette } from './art';
 import { Pendulum, Spring, clamp, ticker, type Body } from './physics';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -54,6 +54,9 @@ const el = {
   scene: $('scene'),
   sceneBg: $('scene-bg'),
   objects: $('scene-objects'),
+  decor: $('scene-decor'),
+  critters: $<HTMLCanvasElement>('scene-critters'),
+  flash: $('scene-flash'),
   dark: $('scene-dark'),
   dust: $<HTMLCanvasElement>('scene-dust'),
   viewTabs: $('view-tabs'),
@@ -81,6 +84,10 @@ const storage: KeyValueStore = (() => {
 
 const sfx = new Sfx(storage);
 const dust = new Dust(el.dust);
+const critters = new Critters(el.critters);
+const lightning = new Lightning(el.flash, () => sfx.thunder());
+/** Where the brightest light in the current wall is, in scene percent, for the moths. */
+let roomLight: { x: number; y: number } | null = null;
 let wasDark: boolean | null = null;
 let animateNext = false;
 
@@ -88,7 +95,7 @@ let animateNext = false;
 // Moving parts. Springs and pendulums live here across renders, keyed by
 // hotspot and part, and are re-pointed at the fresh DOM node each render.
 
-type PartKind = 'leaf' | 'lid' | 'lever' | 'grille' | 'tray' | 'pendulum' | 'hang';
+type PartKind = 'leaf' | 'lid' | 'lever' | 'grille' | 'tray' | 'pendulum' | 'hang' | 'bulb';
 interface Part {
   node: HTMLElement | SVGElement | null;
   spring?: Spring;
@@ -110,6 +117,7 @@ function partTransform(kind: PartKind, surface: string | undefined, x: number): 
       return `translateY(${(x * 58).toFixed(2)}%)`;
     case 'pendulum':
     case 'hang':
+    case 'bulb':
       return `rotate(${((x * 180) / Math.PI).toFixed(3)}deg)`;
   }
 }
@@ -121,6 +129,7 @@ function bindPart(id: string, kind: PartKind, surface: string | undefined, node:
     part = { node };
     if (kind === 'pendulum') part.pend = new Pendulum(22, 0.35);
     else if (kind === 'hang') part.pend = new Pendulum(40, 1.6);
+    else if (kind === 'bulb') part.pend = new Pendulum(12, 0.5);
     else {
       const s = new Spring(0, kind === 'tray' ? 120 : 90, kind === 'leaf' ? 9 : 11);
       s.snap(animateNext ? 1 - (target ?? 0) : (target ?? 0));
@@ -146,6 +155,16 @@ function bindPart(id: string, kind: PartKind, surface: string | undefined, node:
   }
   const x = part.spring ? part.spring.x : part.pend!.theta;
   (node as HTMLElement).style.transform = partTransform(kind, surface, x);
+}
+
+/** Turning to a new wall jostles whatever hangs from the ceiling there. */
+function jostleDecor(strength = 0.5): void {
+  for (const [key, part] of parts) {
+    if (key.endsWith(':bulb') && part.pend) {
+      part.pend.kick((Math.random() > 0.5 ? 1 : -1) * strength * (0.6 + Math.random()));
+      ticker.wake();
+    }
+  }
 }
 
 /** A click on a clock or a hanging frame sets it swinging. */
@@ -335,6 +354,8 @@ function render(): void {
   el.scene.style.setProperty('--floor', palette.floor);
   el.scene.style.setProperty('--trim', palette.trim);
   el.scene.style.setProperty('--room-accent', palette.accent);
+  el.scene.dataset.wallpaper = room.presentation?.wallpaper ?? 'panels';
+  el.scene.style.setProperty('--wallpaper', wallpaperFor(room.presentation?.wallpaper, palette) || 'none');
   const darkFlag = room.presentation?.darkUnlessFlag;
   const dark = darkFlag !== undefined && !hasFlag(state, darkFlag);
   if (wasDark === true && !dark) flickerOff(el.dark);
@@ -344,6 +365,29 @@ function render(): void {
   el.scene.classList.toggle('won', isWon(room, state));
   if (dark || document.hidden) dust.stop();
   else dust.start();
+  // Scenery for this wall
+  const decorList = views[viewIndex]?.decor ?? [];
+  roomLight = null;
+  el.decor.replaceChildren(
+    ...decorList.map((d, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'decor-slot';
+      wrap.style.cssText = `position:absolute;left:${d.box.x}%;top:${d.box.y}%;width:${d.box.w}%;height:${d.box.h}%;pointer-events:none;`;
+      wrap.innerHTML = renderDecor(d, palette);
+      const inner = wrap.firstElementChild as HTMLElement | null;
+      if (inner) inner.style.cssText += 'position:absolute;inset:0;';
+      const part = wrap.querySelector<HTMLElement>('[data-part="bulb"]');
+      if (part) bindPart(`decor:${game.view}:${i}`, 'bulb', undefined, part);
+      if ((d.kind === 'candelabra' || d.kind === 'bulb') && !roomLight) roomLight = { x: d.box.x + d.box.w / 2, y: d.box.y + d.box.h * (d.kind === 'bulb' ? 0.8 : 0.3) };
+      if (d.kind === 'fireplace' && !roomLight) roomLight = { x: d.box.x + d.box.w / 2, y: d.box.y + d.box.h * 0.6 };
+      return wrap;
+    }),
+  );
+  lightning.setEnabled(decorList.some((d) => d.kind === 'window'));
+  const kind = room.presentation?.critters ?? 'none';
+  critters.light = () => (el.scene.classList.contains('dark') ? torchPos : (roomLight ?? { x: 50, y: 12 }));
+  critters.setKind(document.hidden ? 'none' : kind);
+
   const hotspots = room.hotspots.filter((h) => h.view === game.view && isHotspotVisible(state, h));
   el.objects.replaceChildren(
     ...hotspots.map((h) => {
@@ -450,6 +494,8 @@ function switchView(id: string, direction: 1 | -1 = 1): void {
   game.save();
   render();
   slideIn(el.objects, direction);
+  slideIn(el.decor, direction);
+  jostleDecor(0.5);
 }
 
 function stepView(delta: number): void {
@@ -939,14 +985,23 @@ function boot(): void {
   });
   new Camera(el.scene, [
     { el: el.sceneBg, depth: 0.35 },
+    { el: el.decor, depth: 0.6 },
     { el: el.objects, depth: 1 },
   ]);
   torch.onMove = (x, y) => {
     torchPos = { x, y };
     if (el.scene.classList.contains('dark')) lightByTorch(x, y);
   };
-  window.addEventListener('resize', () => dust.resize());
-  document.addEventListener('visibilitychange', () => (document.hidden ? dust.stop() : render()));
+  window.addEventListener('resize', () => {
+    dust.resize();
+    critters.resize();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      dust.stop();
+      critters.setKind('none');
+    } else render();
+  });
   el.guard.addEventListener('change', () => {
     storage.setItem(GUARD_KEY, el.guard.checked ? '1' : '0');
     game.log(el.guard.checked ? 'Dead-end warnings on: the solver checks every move before it happens.' : 'Dead-end warnings off.', 'info');

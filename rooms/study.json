@@ -14,24 +14,151 @@
       "floor": "#2a1d12",
       "trim": "#6b4e31",
       "accent": "#e0a458"
-    }
+    },
+    "wallpaper": "damask",
+    "critters": "moths"
   },
   "views": [
     {
       "id": "desk",
-      "name": "Desk wall"
+      "name": "Desk wall",
+      "decor": [
+        {
+          "kind": "window",
+          "box": {
+            "x": 5,
+            "y": 5,
+            "w": 26,
+            "h": 50
+          }
+        },
+        {
+          "kind": "candelabra",
+          "box": {
+            "x": 78,
+            "y": 20,
+            "w": 12,
+            "h": 26
+          }
+        },
+        {
+          "kind": "cobweb",
+          "box": {
+            "x": 0,
+            "y": 8,
+            "w": 8,
+            "h": 10
+          }
+        }
+      ]
     },
     {
       "id": "shelf",
-      "name": "Bookshelf wall"
+      "name": "Bookshelf wall",
+      "decor": [
+        {
+          "kind": "cobweb",
+          "box": {
+            "x": 0,
+            "y": 8,
+            "w": 12,
+            "h": 14
+          }
+        },
+        {
+          "kind": "cobweb",
+          "box": {
+            "x": 88,
+            "y": 8,
+            "w": 12,
+            "h": 14
+          }
+        },
+        {
+          "kind": "portrait",
+          "box": {
+            "x": 66,
+            "y": 58,
+            "w": 12,
+            "h": 16
+          }
+        }
+      ]
     },
     {
       "id": "utility",
-      "name": "Utility corner"
+      "name": "Utility corner",
+      "decor": [
+        {
+          "kind": "pipes",
+          "box": {
+            "x": 0,
+            "y": 2,
+            "w": 100,
+            "h": 7
+          }
+        },
+        {
+          "kind": "cobweb",
+          "box": {
+            "x": 0,
+            "y": 10,
+            "w": 11,
+            "h": 12
+          }
+        },
+        {
+          "kind": "stain",
+          "box": {
+            "x": 42,
+            "y": 84,
+            "w": 22,
+            "h": 8
+          }
+        },
+        {
+          "kind": "portrait",
+          "box": {
+            "x": 46,
+            "y": 10,
+            "w": 10,
+            "h": 14
+          }
+        }
+      ]
     },
     {
       "id": "door",
-      "name": "Door wall"
+      "name": "Door wall",
+      "decor": [
+        {
+          "kind": "fireplace",
+          "box": {
+            "x": 5,
+            "y": 30,
+            "w": 36,
+            "h": 44
+          }
+        },
+        {
+          "kind": "cobweb",
+          "box": {
+            "x": 89,
+            "y": 8,
+            "w": 11,
+            "h": 12
+          }
+        },
+        {
+          "kind": "candelabra",
+          "box": {
+            "x": 82,
+            "y": 34,
+            "w": 10,
+            "h": 22
+          }
+        }
+      ]
     }
   ],
   "items": [

@@ -52,6 +52,16 @@ and doors on hinges, a fuse box with a breaker lever and pilot lamp, a vent
 grille, a sliding drawer, a row of books. A hotspot's `stateFlag` says which
 flag means "open" or "on", and the object animates between the two.
 
+Each room is also dressed in its theme. The study has damask wallpaper, a
+rain-streaked window with the odd lightning flash and roll of thunder, a lit
+fireplace, candelabra, a portrait, cobwebs, and moths that fly toward whatever
+light there is (the torch in the dark, a candle or the fire otherwise), plus a
+spider that lowers itself from the ceiling now and then. The workshop has
+concrete walls, a bare bulb swinging on its cord, steaming pipes, a wall fan,
+crates, oil stains, and flies that circle the bulb. Scenery is listed per wall
+in the room file (`views[].decor`), with `presentation.wallpaper` and
+`presentation.critters`.
+
 The motion is simulated, not keyframed (`src/web/physics.ts`): damped springs
 drive every hinge, lid, lever and drawer, with overshoot; the clock pendulum and
 hanging frames are pendulums you can set swinging by clicking them; the torch

@@ -16,9 +16,12 @@ reference; this page explains how to think about them.
   "start": { "view": "desk" },
   "presentation": {
     "darkUnlessFlag": "lights_on",                      // optional: torch-beam darkness until a flag is set
-    "palette": { "wall": "#4a3523", "floor": "#2a1d12", "trim": "#6b4e31", "accent": "#e0a458" }  // optional hex colors
+    "palette": { "wall": "#4a3523", "floor": "#2a1d12", "trim": "#6b4e31", "accent": "#e0a458" },  // optional hex colors
+    "wallpaper": "damask",                              // optional: panels (default), damask, concrete, brick
+    "critters": "moths"                                 // optional: none (default), moths, flies
   },
-  "views": [ { "id": "desk", "name": "Desk wall" } ],
+  "views": [ { "id": "desk", "name": "Desk wall",
+               "decor": [ { "kind": "window", "box": { "x": 5, "y": 5, "w": 26, "h": 50 } } ] } ],   // scenery kinds: window, candelabra, fireplace, cobweb, portrait, bulb, pipes, fan, crates, stain, shelf-clutter
   "items": [ { "id": "fuse", "name": "Fuse", "icon": "🔌", "description": "..." } ],
   "flags": [ "lights_on", { "id": "escaped", "description": "..." } ],
   "goal": { "flag": "escaped" },
