@@ -2027,7 +2027,7 @@ body[data-theme='workshop'] .page-corner {
 }
 body[data-theme='workshop'] .page-corner.tl,
 body[data-theme='workshop'] .page-corner.tr {
-  top: 96px;
+  display: none;
 }
 body[data-theme='workshop'] .page-corner::after {
   content: '';

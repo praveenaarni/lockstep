@@ -202,6 +202,8 @@ interface LogEntry {
   n: number;
   /** What sort of thing happened, for the glyph in the margin. */
   glyph: string;
+  /** Set once the ink-in animation has played, so re-renders do not replay it. */
+  inked?: boolean;
 }
 
 const GLYPHS: Record<Action['type'], string> = { inspect: '👁', take: '✋', use: '🔧', enter: '🔢', interact: '⚙' };
@@ -490,7 +492,11 @@ function render(): void {
   el.log.replaceChildren(
     ...game.logEntries.map((entry, i) => {
       const li = document.createElement('li');
-      li.className = entry.kind + (i === 0 ? ' fresh' : '');
+      li.className = entry.kind;
+      if (i === 0 && !entry.inked) {
+        li.classList.add('fresh');
+        entry.inked = true;
+      }
       li.dataset.stamp = `${two(entry.at.getHours())}:${two(entry.at.getMinutes())}`;
       li.dataset.glyph = entry.glyph;
       if (entry.n) li.dataset.n = `#${entry.n}`;
