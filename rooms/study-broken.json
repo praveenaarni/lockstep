@@ -636,7 +636,8 @@
         }
       ],
       "surface": "cabinet",
-      "stateFlag": "cabinet_a_open"
+      "stateFlag": "cabinet_a_open",
+      "label": "A"
     },
     {
       "id": "cabinet_b",
@@ -686,7 +687,8 @@
         }
       ],
       "surface": "cabinet",
-      "stateFlag": "cabinet_b_open"
+      "stateFlag": "cabinet_b_open",
+      "label": "B"
     },
     {
       "id": "rug",

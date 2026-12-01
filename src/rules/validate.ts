@@ -216,6 +216,9 @@ export function validateRoom(input: unknown): ValidationResult {
         err(`${path}.description`, 'expected a string');
       }
       checkCondition(`${path}.visible`, hotspot.visible);
+      if (hotspot.label !== undefined && (typeof hotspot.label !== 'string' || hotspot.label.length > 4)) {
+        err(`${path}.label`, 'expected a string of at most 4 characters');
+      }
       if (hotspot.stateFlag !== undefined && (typeof hotspot.stateFlag !== 'string' || !flagIds.has(hotspot.stateFlag))) {
         err(`${path}.stateFlag`, `unknown flag ${JSON.stringify(hotspot.stateFlag)}`);
       }

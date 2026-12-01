@@ -56,7 +56,7 @@ export function renderBody(h: Hotspot, open: boolean, pal: Palette): string {
       return `
 <div class="cab">
   <div class="cab-inside"><span>${open ? icon : ''}</span><i class="shelf-line"></i></div>
-  <div class="cab-leaf" data-part="leaf"><span class="cab-handle"></span><span class="cab-label">${esc(h.name.replace(/cabinet/i, '').trim().slice(0, 1).toUpperCase())}</span></div>
+  <div class="cab-leaf" data-part="leaf"><span class="cab-handle"></span><span class="cab-label">${esc(h.label ?? h.name.replace(/cabinet/i, '').trim().slice(0, 1).toUpperCase())}</span></div>
 </div>`;
     case 'door':
       return `

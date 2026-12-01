@@ -76,6 +76,8 @@ export interface Hotspot {
   surface?: Surface;
   /** When this flag is set the object is drawn in its "open" or "on" state (door ajar, lid up, lever down). Presentation only. */
   stateFlag?: string;
+  /** Short text painted on the drawn object, such as the letter on a cabinet. Presentation only. */
+  label?: string;
   /** Which wall of the room the hotspot is drawn on. Presentation only. */
   view: string;
   /** Position in percent of the scene. Presentation only. */

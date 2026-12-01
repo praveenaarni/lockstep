@@ -51,6 +51,7 @@ A hotspot is something the player can click on.
   "icon": "⚡",
   "surface": "fusebox",                           // optional drawing: frame, shelf, panel, floor, table (CSS) or clock, keypad, cabinet, door, fusebox, vent, drawer, books (drawn objects with moving parts)
   "stateFlag": "lights_on",                       // optional: the object is drawn open / on while this flag is set
+  "label": "A",                                   // optional: short text painted on a drawn object (a cabinet's letter)
   "visible": { "flags": ["drawer_open"] },        // optional: hidden (and unusable) until this holds
   "description": "Fallback text for Look when no inspect matches.",
   "interactions": [ ... ]
