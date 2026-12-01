@@ -38,7 +38,10 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 const el = {
   roomSelect: $<HTMLSelectElement>('room-select'),
+  help: $<HTMLButtonElement>('btn-help'),
   hint: $<HTMLButtonElement>('btn-hint'),
+  progress: $('progress'),
+  objective: $('objective'),
   guard: $<HTMLInputElement>('guard-toggle'),
   load: $<HTMLButtonElement>('btn-load'),
   roomFile: $<HTMLInputElement>('room-file'),
@@ -72,6 +75,7 @@ const el = {
 };
 
 const GUARD_KEY = 'lockstep:guard';
+const GUIDE_KEY = 'lockstep:guide-seen';
 
 const storage: KeyValueStore = (() => {
   try {
@@ -213,7 +217,9 @@ class Game {
   state: GameState;
   view: string;
   selectedItem: string | null = null;
-  stats: SaveStats = { actions: 0, hints: 0 };
+  stats: SaveStats = { actions: 0, hints: 0, visited: [], seen: [] };
+  /** Walls the log has already nudged the player toward. */
+  private nudged = new Set<string>();
   logEntries: LogEntry[] = [];
   /** Shortest possible win from the start; shown as "par" on the win screen. */
   par: number | null;
@@ -222,8 +228,36 @@ class Game {
     this.room = room;
     this.state = createInitialState(room);
     this.view = room.start.view;
+    this.stats.visited = [room.start.view];
     const verdict = solve(room);
     this.par = verdict.status === 'ok' ? verdict.shortestWin.length : null;
+  }
+
+  /** Remember that the player has looked at this wall. */
+  visit(view: string): void {
+    this.stats.visited ??= [];
+    if (!this.stats.visited.includes(view)) this.stats.visited.push(view);
+  }
+
+  /** Remember that the player has examined or used this object. */
+  notice(hotspot: string): void {
+    this.stats.seen ??= [];
+    if (!this.stats.seen.includes(hotspot)) this.stats.seen.push(hotspot);
+  }
+
+  /** Walls the player has never turned to. */
+  unvisited(): string[] {
+    return this.room.views.map((v) => v.id).filter((id) => !(this.stats.visited ?? []).includes(id));
+  }
+
+  /** A gentle pointer when the player keeps working one wall. Logged at most once per wall. */
+  maybeNudge(): void {
+    if (this.stats.actions === 0 || this.stats.actions % 5 !== 0) return;
+    const next = this.unvisited().find((id) => !this.nudged.has(id));
+    if (!next) return;
+    this.nudged.add(next);
+    const name = this.room.views.find((v) => v.id === next)?.name ?? next;
+    this.log(`You haven\u2019t looked at the ${name} yet. Use the arrows or the tabs under the room to turn around.`, 'info', '🧭');
   }
 
   /** Resume from the browser save if there is one. Returns true if a save was loaded. */
@@ -233,7 +267,8 @@ class Game {
       if (!save) return false;
       this.state = save.state;
       this.view = this.room.views.some((v) => v.id === save.view) ? save.view : this.room.start.view;
-      if (save.stats) this.stats = { ...save.stats };
+      if (save.stats) this.stats = { visited: [], seen: [], ...save.stats };
+      this.visit(this.view);
       return true;
     } catch (e) {
       console.warn('ignoring unreadable save', e);
@@ -267,15 +302,18 @@ class Game {
 
   perform(action: Action): boolean {
     const result = apply(this.room, this.state, action);
+    this.notice(action.hotspot);
     if (result.ok) {
       this.state = result.state;
       this.stats.actions++;
       this.log(result.text, 'ok', result.won ? '🚪' : GLYPHS[action.type], this.stats.actions);
+      if (!result.won) this.maybeNudge();
       this.save();
       setSaveStatus('Saved');
       if (result.won) showWin(this);
     } else {
       this.log(result.text, 'reject', '✖');
+      this.save();
     }
     return result.ok;
   }
@@ -488,6 +526,25 @@ function render(): void {
   el.logPanel.classList.toggle('journal', style === 'journal');
   el.logPanel.classList.toggle('clipboard', style === 'clipboard');
   el.logTitle.textContent = style === 'clipboard' ? 'Work order' : 'Case notes';
+  el.objective.textContent = room.objective ? `Objective: ${room.objective}` : '';
+  el.objective.hidden = !room.objective;
+
+  // Progress under the wall tabs: which walls you have seen, and how much you have examined.
+  const visited = game.stats.visited ?? [];
+  const seenCount = room.hotspots.filter((h) => (game.stats.seen ?? []).includes(h.id)).length;
+  el.progress.replaceChildren();
+  const dots = document.createElement('span');
+  dots.className = 'dots';
+  for (const v of views) {
+    const d = document.createElement('i');
+    d.className = visited.includes(v.id) ? 'seen' : '';
+    d.title = `${v.name}${visited.includes(v.id) ? '' : ' (not yet visited)'}`;
+    dots.append(d);
+  }
+  const text = document.createElement('span');
+  const left = game.unvisited().length;
+  text.textContent = left > 0 ? `${views.length - left} of ${views.length} walls seen, ${seenCount} of ${room.hotspots.length} things examined. Turn around to find the rest.` : `All ${views.length} walls seen, ${seenCount} of ${room.hotspots.length} things examined.`;
+  el.progress.append(dots, text);
   const two = (v: number) => String(v).padStart(2, '0');
   el.log.replaceChildren(
     ...game.logEntries.map((entry, i) => {
@@ -522,6 +579,7 @@ function escapeHtml(s: string): string {
 function switchView(id: string, direction: 1 | -1 = 1): void {
   if (id === game.view) return;
   game.view = id;
+  game.visit(id);
   closePopover();
   game.save();
   render();
@@ -835,6 +893,58 @@ function showWin(g: Game): void {
   openModal(card);
 }
 
+function showGuide(): void {
+  const room = game.room;
+  const card = document.createElement('div');
+  card.className = 'card guide';
+  const h = document.createElement('h3');
+  h.textContent = `How to play ${room.title}`;
+  card.append(h);
+  if (room.intro) {
+    const intro = document.createElement('p');
+    intro.className = 'intro';
+    intro.textContent = room.intro;
+    card.append(intro);
+  }
+  const steps: Array<[string, string]> = [
+    ['Turn around.', `This room has ${room.views.length} walls: ${room.views.map((v) => v.name).join(', ')}. Use the ‹ › arrows, the tabs under the room, or the arrow keys. Clues and objects are spread across all of them, so look at every wall before you decide anything.`],
+    ['Click anything that looks like a thing.', 'Each object gives you a small menu: Look, Take when something can be picked up, and special actions such as Enter a code or Flip the breaker. Looking is free and often reveals a clue.'],
+    ['Use what you carry.', 'Items go into your pockets on the right. Click one to pick it up, then click the object to use it on, or drag it straight onto the object. If it does not belong there the object shakes and the notes say why.'],
+    ['Read the room.', 'Every code and order is written somewhere in the room: notes, scratches, paintings. Nothing is random, and you can always reach the clue before you need it.'],
+    ['Stuck? Ask for a hint.', 'Hint gives the solver’s next move on a shortest path. Hints are counted on the win screen beside par, the fewest moves possible.'],
+    ['You cannot get permanently stuck here.', 'A solver has checked every reachable state of this room. Run solver shows the proof and a map of all of them. The deliberately broken copy of the study shows what a dead end looks like, and Warn before dead ends makes the game stop you first.'],
+    ['Your progress is saved after every move.', 'Close the tab and come back later. Restart wipes the save for this room.'],
+  ];
+  const list = document.createElement('ol');
+  list.className = 'steps';
+  for (const [title, body] of steps) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = title;
+    const span = document.createElement('span');
+    span.textContent = ` ${body}`;
+    li.append(b, span);
+    list.append(li);
+  }
+  card.append(list);
+  if (room.objective) {
+    const goal = document.createElement('p');
+    goal.className = 'goal';
+    goal.textContent = `Your objective: ${room.objective}`;
+    card.append(goal);
+  }
+  const row = document.createElement('div');
+  row.className = 'row';
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'accent';
+  go.textContent = 'Start looking around';
+  go.addEventListener('click', closeModal);
+  row.append(go);
+  card.append(row);
+  openModal(card);
+}
+
 function showSolver(): void {
   const { room, state } = game;
   const card = document.createElement('div');
@@ -1010,6 +1120,11 @@ function boot(): void {
     sfx.hint();
     render();
   });
+  el.help.addEventListener('click', showGuide);
+  if (storage.getItem(GUIDE_KEY) !== '1') {
+    storage.setItem(GUIDE_KEY, '1');
+    showGuide();
+  }
   el.sound.textContent = sfx.enabled ? '🔊' : '🔇';
   el.sound.addEventListener('click', () => {
     el.sound.textContent = sfx.toggle() ? '🔊' : '🔇';

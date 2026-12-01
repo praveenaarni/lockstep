@@ -18,6 +18,10 @@ export interface SaveFile {
 export interface SaveStats {
   actions: number;
   hints: number;
+  /** Walls the player has looked at, for the progress dots and nudges. */
+  visited?: string[];
+  /** Hotspots the player has examined or used, for the "looked at n of m" count. */
+  seen?: string[];
 }
 
 const STATUSES: ItemStatus[] = ['world', 'inventory', 'gone'];
@@ -58,6 +62,12 @@ export function decodeSave(text: string): SaveFile {
       throw new Error('save file stats must have numeric actions and hints');
     }
     stats = { actions: raw.actions, hints: raw.hints };
+    for (const key of ['visited', 'seen'] as const) {
+      if (raw[key] !== undefined) {
+        if (!Array.isArray(raw[key]) || !(raw[key] as unknown[]).every((v) => typeof v === 'string')) throw new Error(`save file stats.${key} must be an array of strings`);
+        stats[key] = [...(raw[key] as string[])];
+      }
+    }
   }
   return {
     version: 1,

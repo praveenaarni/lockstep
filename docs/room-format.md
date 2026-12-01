@@ -12,6 +12,7 @@ reference; this page explains how to think about them.
   "id": "study",                      // lowercase identifier
   "title": "The Locked Study",
   "intro": "Shown in the log when a new game starts.",
+  "objective": "One line telling the player what to achieve; shown above the log and in the guide.",
   "credits": "Optional credit line for reused art or text.",
   "start": { "view": "desk" },
   "presentation": {

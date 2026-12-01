@@ -27,6 +27,13 @@ real rooms (**The Locked Study**, **The Shuttered Workshop**), the deliberately
 broken copy of the study, the test rooms, and any room file you load. Progress
 is saved to `localStorage` after every action; close the tab and come back.
 
+New players get a **How to play** guide on first visit (and from the toolbar
+any time) that explains turning between walls, clicking objects, using items,
+reading clues, hints and the solver. Each room states its objective above the
+log, a row of dots under the wall tabs shows which walls you have seen and how
+much you have examined, and every few moves the notes nudge you toward a wall
+you have not looked at yet.
+
 The solver is part of play, not just a check:
 
 - **Hint** asks the solver for the next move on a shortest path from where you

@@ -22,6 +22,7 @@
         <select id="room-select" aria-label="Choose a room"></select>
       </label>
       <div class="toolbar">
+        <button id="btn-help" type="button" title="How to play">How to play</button>
         <button id="btn-hint" type="button" title="Ask the solver for the next move on a shortest path">Hint</button>
         <label class="toggle" title="Before an action, check whether it would make the room unwinnable and ask first">
           <input id="guard-toggle" type="checkbox" /> Warn before dead ends
@@ -63,6 +64,7 @@
           <div id="scene-flash" class="scene-flash" aria-hidden="true"></div>
         </div>
         <nav id="view-tabs" class="view-tabs" aria-label="Walls"></nav>
+        <p id="progress" class="progress" aria-live="polite"></p>
       </section>
 
       <aside class="side-column">
@@ -74,6 +76,7 @@
           <div class="binding" aria-hidden="true"></div>
           <div class="clip" aria-hidden="true"></div>
           <h3><span id="log-title">Case notes</span> <span id="action-count" class="hint"></span></h3>
+          <p id="objective" class="objective"></p>
           <ol id="log" class="log" aria-live="polite"></ol>
         </section>
       </aside>

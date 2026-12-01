@@ -3,6 +3,7 @@
   "id": "study-broken",
   "title": "The Locked Study (broken: key is consumed)",
   "intro": "You wake at a desk in a wood-panelled study. The only door is shut, and it has three token-shaped slots. Find a way out. [Deliberately broken copy: the cabinet key is consumed when used, so using it on the wrong cabinet is a softlock.]",
+  "objective": "Open the exit door on the Door wall. It has three token-shaped slots; find all three tokens. (This copy has a planted dead end.)",
   "credits": "Text and puzzle design by the Lockstep team. Icons are standard emoji.",
   "start": {
     "view": "desk"

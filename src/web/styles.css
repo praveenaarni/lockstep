@@ -2040,3 +2040,72 @@ body[data-theme='workshop'] .page-corner::after {
   background: radial-gradient(circle, #cfd3d8 0 2.5px, transparent 3px) 0 50% / 36px 8px repeat-x;
   opacity: 0.9;
 }
+
+/* ---------- Guidance ---------- */
+.progress {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.progress .dots {
+  display: inline-flex;
+  gap: 5px;
+}
+.progress .dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--room-accent);
+  background: transparent;
+  display: inline-block;
+}
+.progress .dots i.seen {
+  background: var(--room-accent);
+}
+.objective {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #5a2a22;
+  padding: 4px 8px;
+  border: 1px dashed rgba(90, 42, 34, 0.45);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.log-panel.journal .objective {
+  margin-left: 32px;
+}
+.log-panel.clipboard .objective {
+  color: #1d2a3a;
+  border-color: rgba(29, 42, 58, 0.5);
+  font-size: 13px;
+}
+.card.guide {
+  width: min(680px, 100%);
+}
+.card.guide .intro {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+.card.guide .steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.45;
+}
+.card.guide .steps b {
+  color: var(--accent);
+}
+.card.guide .goal {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(224, 164, 88, 0.12);
+  border: 1px solid rgba(224, 164, 88, 0.4);
+}

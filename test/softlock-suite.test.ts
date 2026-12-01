@@ -54,6 +54,7 @@ describe('softlock suite', () => {
       delete r.id;
       delete r.title;
       delete r.intro;
+      delete r.objective;
       for (const h of r.hotspots) for (const x of h.interactions) if (x.kind === 'use' && x.item === 'cabinet_key') {
         delete x.consume;
         delete x.text;

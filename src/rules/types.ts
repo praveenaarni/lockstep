@@ -124,6 +124,8 @@ export interface RoomFile {
   id: string;
   title: string;
   intro?: string;
+  /** One line telling the player what they are trying to do. Shown above the log. */
+  objective?: string;
   /** Credits for art or text reused from elsewhere. */
   credits?: string;
   start: { view: string };

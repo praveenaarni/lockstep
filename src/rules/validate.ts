@@ -39,6 +39,7 @@ export function validateRoom(input: unknown): ValidationResult {
   }
   if (typeof room.title !== 'string' || room.title.trim() === '') err('title', 'expected a non-empty string');
   if (room.intro !== undefined && typeof room.intro !== 'string') err('intro', 'expected a string');
+  if (room.objective !== undefined && typeof room.objective !== 'string') err('objective', 'expected a string');
   if (room.credits !== undefined && typeof room.credits !== 'string') err('credits', 'expected a string');
 
   // Views

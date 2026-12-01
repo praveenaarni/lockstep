@@ -3,6 +3,7 @@
   "id": "workshop",
   "title": "The Shuttered Workshop",
   "intro": "The roller shutter came down behind you and the latch clicked. Tools everywhere, but the one key you need is somewhere you cannot reach.",
+  "objective": "Lift the roller shutter. You will need to release its latch and find the key to its padlock.",
   "credits": "Text and puzzle design by the Lockstep team. Icons are standard emoji.",
   "start": {
     "view": "bench"
