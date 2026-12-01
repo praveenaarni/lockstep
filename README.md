@@ -36,6 +36,11 @@ room (**The Locked Study**), the deliberately broken copy, and the test rooms.
 | `npm run bench` | Time the solver on the full room (budget: 10 s) |
 | `npm run build` | Typecheck and produce a static site in `dist/` |
 
+**Where to clone it.** Keep the checkout outside any iCloud-synced folder
+(`~/Desktop` and `~/Documents` on a Mac with Desktop & Documents sync on).
+iCloud uploads `node_modules` and re-downloads Vitest's cache mid-run, which
+turned a 1-second test suite into a 65-minute one; see `docs/agent-log.md`.
+
 ## Layout
 
 ```
