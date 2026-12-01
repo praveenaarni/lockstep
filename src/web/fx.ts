@@ -668,11 +668,11 @@ export class Ambient {
   }
 
   start(): void {
-    if (this.raf || typeof requestAnimationFrame !== 'function' || reduceMotion()) return;
+    if (this.raf) return;
     const ctx = this.canvas.getContext?.('2d');
     if (!ctx) return;
     this.resize();
-    const tick = (t: number) => {
+    const frame = (t: number) => {
       const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016);
       this.last = t;
       const { width: w, height: h } = this.canvas;
@@ -693,6 +693,15 @@ export class Ambient {
         this.stepFlies(ctx, t, dt, w, h, cx, cy);
         this.stepSparks(ctx, t, dt, w, h);
       }
+    };
+    if (reduceMotion() || typeof requestAnimationFrame !== 'function') {
+      // Respect "reduce motion": settle the scene for a moment off-screen, then
+      // draw it once and leave it still. Butterflies rest where they are.
+      for (let i = 0; i < 90; i++) frame(i * 33);
+      return;
+    }
+    const tick = (t: number) => {
+      frame(t);
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
