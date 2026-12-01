@@ -162,6 +162,9 @@ export function validateRoom(input: unknown): ValidationResult {
       if (room.presentation.critters !== undefined && !['none', 'moths', 'flies'].includes(room.presentation.critters as string)) {
         err('presentation.critters', `expected none, moths or flies, got ${JSON.stringify(room.presentation.critters)}`);
       }
+      if (room.presentation.logStyle !== undefined && !['journal', 'clipboard'].includes(room.presentation.logStyle as string)) {
+        err('presentation.logStyle', `expected journal or clipboard, got ${JSON.stringify(room.presentation.logStyle)}`);
+      }
       if (room.presentation.palette !== undefined) {
         const pal = room.presentation.palette;
         if (!isRecord(pal)) err('presentation.palette', 'expected an object of CSS colors');

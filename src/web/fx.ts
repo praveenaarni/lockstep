@@ -597,8 +597,112 @@ export class Lightning {
       this.flashEl.classList.remove('flash');
       void this.flashEl.offsetWidth;
       this.flashEl.classList.add('flash');
+      // The flash spills out of the window onto the rest of the page.
+      document.body.classList.remove('flash');
+      void document.body.offsetWidth;
+      document.body.classList.add('flash');
+      window.setTimeout(() => document.body.classList.remove('flash'), 600);
     }
     window.setTimeout(() => this.thunder(), 500 + Math.random() * 1200);
     this.schedule();
+  }
+}
+
+
+/**
+ * The page behind the game: slow embers or wisps drifting up through fog,
+ * tinted with the room's accent. Full-page canvas, very few particles, stops
+ * when the tab is hidden.
+ */
+export class Ambient {
+  private raf = 0;
+  private last = 0;
+  private motes: Array<{ x: number; y: number; vx: number; vy: number; r: number; a: number; seed: number }> = [];
+  private fog: Array<{ x: number; y: number; r: number; vx: number; a: number }> = [];
+  private tint = { r: 224, g: 164, b: 88 };
+  private mode: 'embers' | 'wisps' = 'embers';
+  constructor(private canvas: HTMLCanvasElement) {}
+
+  setTheme(accent: string, mode: 'embers' | 'wisps'): void {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(accent);
+    if (m) this.tint = { r: parseInt(m[1]!, 16), g: parseInt(m[2]!, 16), b: parseInt(m[3]!, 16) };
+    if (mode !== this.mode) {
+      this.mode = mode;
+      this.motes = [];
+    }
+  }
+
+  start(): void {
+    if (this.raf || typeof requestAnimationFrame !== 'function' || reduceMotion()) return;
+    const ctx = this.canvas.getContext?.('2d');
+    if (!ctx) return;
+    this.resize();
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016);
+      this.last = t;
+      const { width: w, height: h } = this.canvas;
+      ctx.clearRect(0, 0, w, h);
+      if (this.fog.length === 0) for (let i = 0; i < 5; i++) this.fog.push({ x: Math.random() * w, y: h * (0.3 + Math.random() * 0.7), r: 180 + Math.random() * 260, vx: (Math.random() - 0.5) * 6, a: 0.05 + Math.random() * 0.05 });
+      while (this.motes.length < (this.mode === 'embers' ? 36 : 22)) this.motes.push(this.spawn(w, h, true));
+      const { r, g, b } = this.tint;
+      for (const f of this.fog) {
+        f.x += f.vx * dt;
+        if (f.x < -f.r) f.x = w + f.r;
+        if (f.x > w + f.r) f.x = -f.r;
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${f.a})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+      }
+      for (const m of this.motes) {
+        const sway = Math.sin(t / 1400 + m.seed) * (this.mode === 'embers' ? 9 : 4);
+        m.x += (m.vx + sway) * dt;
+        m.y += m.vy * dt;
+        m.a += (Math.random() - 0.5) * dt * 0.6;
+        m.a = Math.max(0.05, Math.min(0.5, m.a));
+        if (m.y < -10 || m.x < -10 || m.x > w + 10) Object.assign(m, this.spawn(w, h, false));
+        if (this.mode === 'embers') {
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${r},${g},${b},${m.a})`;
+          ctx.shadowColor = `rgba(${r},${g},${b},0.8)`;
+          ctx.shadowBlur = 8;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(m.x, m.y, m.r * 4, m.r * 1.2, 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(200,205,210,${m.a * 0.35})`;
+          ctx.fill();
+        }
+      }
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+
+  stop(): void {
+    if (this.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.canvas.getContext?.('2d')?.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  resize(): void {
+    this.canvas.width = Math.max(1, window.innerWidth);
+    this.canvas.height = Math.max(1, window.innerHeight);
+  }
+
+  private spawn(w: number, h: number, anywhere: boolean) {
+    const embers = this.mode === 'embers';
+    return {
+      x: Math.random() * w,
+      y: anywhere ? Math.random() * h : h + 10,
+      vx: (Math.random() - 0.5) * (embers ? 10 : 18),
+      vy: -(embers ? 12 + Math.random() * 22 : 6 + Math.random() * 10),
+      r: embers ? 0.8 + Math.random() * 1.8 : 3 + Math.random() * 4,
+      a: 0.1 + Math.random() * 0.3,
+      seed: Math.random() * 10,
+    };
   }
 }

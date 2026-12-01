@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/src/web/styles.css" />
   </head>
   <body>
+    <canvas id="ambient" class="ambient" aria-hidden="true"></canvas>
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark">🔐</span>
@@ -61,12 +62,14 @@
       </section>
 
       <aside class="side-column">
-        <section class="panel">
-          <h3>Inventory <span id="inventory-hint" class="hint"></span></h3>
+        <section class="panel satchel">
+          <h3>Pockets <span id="inventory-hint" class="hint"></span></h3>
           <div id="inventory" class="inventory"></div>
         </section>
-        <section class="panel log-panel">
-          <h3>Log <span id="action-count" class="hint"></span></h3>
+        <section id="log-panel" class="panel log-panel journal">
+          <div class="binding" aria-hidden="true"></div>
+          <div class="clip" aria-hidden="true"></div>
+          <h3><span id="log-title">Case notes</span> <span id="action-count" class="hint"></span></h3>
           <ol id="log" class="log" aria-live="polite"></ol>
         </section>
       </aside>

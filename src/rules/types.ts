@@ -140,6 +140,8 @@ export interface RoomFile {
     wallpaper?: 'panels' | 'damask' | 'concrete' | 'brick';
     /** Small living things that fly about the room. Presentation only. */
     critters?: 'none' | 'moths' | 'flies';
+    /** How the log is drawn: a handwritten journal or a clipboard on grid paper. Presentation only. */
+    logStyle?: 'journal' | 'clipboard';
   };
 }
 

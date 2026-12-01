@@ -26,7 +26,7 @@ import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../sol
 import { canReachGoal } from '../harness';
 import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
 import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
-import { Camera, Critters, Dust, Lightning, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
+import { Ambient, Camera, Critters, Dust, Lightning, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
 import { renderBody, renderDecor, shadowFor, wallpaperFor, type Palette } from './art';
 import { Pendulum, Spring, clamp, ticker, type Body } from './physics';
 
@@ -63,6 +63,9 @@ const el = {
   inventory: $('inventory'),
   inventoryHint: $('inventory-hint'),
   log: $<HTMLOListElement>('log'),
+  logPanel: $('log-panel'),
+  logTitle: $('log-title'),
+  ambient: $<HTMLCanvasElement>('ambient'),
   actionCount: $('action-count'),
   popover: $('popover'),
   modal: $('modal'),
@@ -85,6 +88,7 @@ const storage: KeyValueStore = (() => {
 const sfx = new Sfx(storage);
 const dust = new Dust(el.dust);
 const critters = new Critters(el.critters);
+const ambient = new Ambient(el.ambient);
 const lightning = new Lightning(el.flash, () => sfx.thunder());
 /** Where the brightest light in the current wall is, in scene percent, for the moths. */
 let roomLight: { x: number; y: number } | null = null;
@@ -191,7 +195,15 @@ function lightByTorch(x: number, y: number): void {
 interface LogEntry {
   text: string;
   kind: 'ok' | 'reject' | 'info' | 'hint';
+  /** Wall-clock time of the entry, for the margin stamp. */
+  at: Date;
+  /** Running action number, or 0 for notes that are not actions. */
+  n: number;
+  /** What sort of thing happened, for the glyph in the margin. */
+  glyph: string;
 }
+
+const GLYPHS: Record<Action['type'], string> = { inspect: '👁', take: '✋', use: '🔧', enter: '🔢', interact: '⚙' };
 
 class Game {
   room: RoomFile;
@@ -255,12 +267,12 @@ class Game {
     if (result.ok) {
       this.state = result.state;
       this.stats.actions++;
-      this.log(result.text, 'ok');
+      this.log(result.text, 'ok', result.won ? '🚪' : GLYPHS[action.type], this.stats.actions);
       this.save();
       setSaveStatus('Saved');
       if (result.won) showWin(this);
     } else {
-      this.log(result.text, 'reject');
+      this.log(result.text, 'reject', '✖');
     }
     return result.ok;
   }
@@ -280,8 +292,8 @@ class Game {
     this.log(`Hint: ${describeAction(this.room, step)}.`, 'hint');
   }
 
-  log(text: string, kind: LogEntry['kind']): void {
-    this.logEntries.unshift({ text, kind });
+  log(text: string, kind: LogEntry['kind'], glyph = kind === 'hint' ? '💡' : kind === 'reject' ? '✖' : '✎', n = 0): void {
+    this.logEntries.unshift({ text, kind, at: new Date(), n, glyph });
     if (this.logEntries.length > 60) this.logEntries.length = 60;
   }
 }
@@ -469,14 +481,27 @@ function render(): void {
   // Log
   const n = game.stats.actions;
   el.actionCount.textContent = `${n} action${n === 1 ? '' : 's'}${game.stats.hints ? `, ${game.stats.hints} hint${game.stats.hints === 1 ? '' : 's'}` : ''}`;
+  const style = room.presentation?.logStyle ?? 'journal';
+  el.logPanel.classList.toggle('journal', style === 'journal');
+  el.logPanel.classList.toggle('clipboard', style === 'clipboard');
+  el.logTitle.textContent = style === 'clipboard' ? 'Work order' : 'Case notes';
+  const two = (v: number) => String(v).padStart(2, '0');
   el.log.replaceChildren(
-    ...game.logEntries.map((entry) => {
+    ...game.logEntries.map((entry, i) => {
       const li = document.createElement('li');
-      li.className = entry.kind;
+      li.className = entry.kind + (i === 0 ? ' fresh' : '');
+      li.dataset.stamp = `${two(entry.at.getHours())}:${two(entry.at.getMinutes())}`;
+      li.dataset.glyph = entry.glyph;
+      if (entry.n) li.dataset.n = `#${entry.n}`;
       li.textContent = entry.text;
       return li;
     }),
   );
+  document.body.style.setProperty('--room-accent', palette.accent);
+  document.body.dataset.theme = room.presentation?.critters === 'flies' ? 'workshop' : 'study';
+  ambient.setTheme(palette.accent, room.presentation?.critters === 'flies' ? 'wisps' : 'embers');
+  if (document.hidden) ambient.stop();
+  else ambient.start();
 }
 
 function itemName(id: string): string {
@@ -995,11 +1020,13 @@ function boot(): void {
   window.addEventListener('resize', () => {
     dust.resize();
     critters.resize();
+    ambient.resize();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       dust.stop();
       critters.setKind('none');
+      ambient.stop();
     } else render();
   });
   el.guard.addEventListener('change', () => {

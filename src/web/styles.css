@@ -1715,3 +1715,283 @@ body.dragging {
 .clutter .jar.small { left: 52%; width: 12%; height: 42%; }
 .clutter .tin { left: 30%; width: 16%; height: 50%; background: linear-gradient(90deg, #b23b2e, #e0675a, #8a2a20); border-radius: 2px; }
 .clutter .bottle { left: 72%; width: 10%; height: 70%; background: linear-gradient(90deg, #2d5a3a, #4e8a5e, #244a2e); border-radius: 40% 40% 3px 3px; }
+
+/* ---------- The page around the game ---------- */
+body {
+  --room-accent: #e0a458;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--room-accent) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 100% 100%, color-mix(in srgb, var(--room-accent) 10%, transparent), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.07 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"),
+    #15120f;
+  background-attachment: fixed;
+  transition: background 600ms ease;
+}
+body[data-theme='workshop'] {
+  background-color: #141518;
+}
+body.flash {
+  animation: pageflash 600ms steps(1);
+}
+@keyframes pageflash {
+  0% { box-shadow: inset 0 0 180px rgba(200, 215, 255, 0.35); }
+  25% { box-shadow: inset 0 0 0 transparent; }
+  40% { box-shadow: inset 0 0 120px rgba(200, 215, 255, 0.2); }
+  100% { box-shadow: inset 0 0 0 transparent; }
+}
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.18)), var(--panel);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9);
+}
+.scene {
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04), 0 0 80px -20px color-mix(in srgb, var(--room-accent) 35%, transparent);
+}
+
+/* ---------- Pockets: a leather satchel flap ---------- */
+.satchel {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.08), transparent 55%),
+    repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.06) 0 3px, transparent 3px 7px),
+    linear-gradient(180deg, #4a3220, #33220f);
+  border: 1px solid #22160a;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 170, 0.08), inset 0 0 40px rgba(0, 0, 0, 0.35), 0 14px 30px -18px rgba(0, 0, 0, 0.9);
+  position: relative;
+}
+.satchel::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(255, 220, 170, 0.28);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.satchel h3 {
+  color: #d9b98a;
+}
+.satchel .hint {
+  color: #ffd79a;
+}
+.satchel .item {
+  background: linear-gradient(180deg, #f1e6cf, #d8c7a4);
+  color: #2a1c0e;
+  border: 1px solid #8a6f45;
+  border-radius: 4px 10px 4px 10px;
+  box-shadow: 0 2px 0 #8a6f45, 0 6px 10px -6px rgba(0, 0, 0, 0.8);
+  font-weight: 600;
+}
+.satchel .item.selected {
+  box-shadow: 0 0 0 2px var(--room-accent), 0 6px 10px -6px rgba(0, 0, 0, 0.8);
+}
+.satchel .empty {
+  color: #b59a73;
+}
+
+/* ---------- Case notes: a journal page ---------- */
+.log-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px 12px 12px 6px;
+  color: #2b1d12;
+  font-family: 'Bradley Hand', 'Snell Roundhand', 'Segoe Script', 'Comic Sans MS', cursive;
+}
+.log-panel.journal {
+  background:
+    linear-gradient(90deg, transparent 0 38px, rgba(200, 60, 60, 0.55) 38px 39px, transparent 39px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(80, 110, 160, 0.28) 27px 28px),
+    radial-gradient(ellipse at 10% 0%, rgba(255, 255, 255, 0.5), transparent 50%),
+    #f1e7cf;
+  border: 1px solid #bfae8e;
+  box-shadow: inset 12px 0 18px -14px rgba(0, 0, 0, 0.6), 0 14px 30px -18px rgba(0, 0, 0, 0.9);
+  transform: rotate(-0.4deg);
+}
+.log-panel.journal .binding {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  background: repeating-linear-gradient(180deg, transparent 0 14px, rgba(0, 0, 0, 0.55) 14px 20px, transparent 20px 34px);
+  background-position: 0 8px;
+  box-shadow: inset -6px 0 10px -6px rgba(0, 0, 0, 0.5);
+}
+.log-panel.journal .binding::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  background: repeating-linear-gradient(180deg, transparent 0 14px, #8a8f98 14px 20px, transparent 20px 34px);
+  background-position: 0 8px;
+  border-radius: 4px;
+}
+.log-panel.journal h3 {
+  color: #7a2f2a;
+  font-family: inherit;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 32px;
+  border-bottom: 2px solid rgba(122, 47, 42, 0.5);
+  padding-bottom: 2px;
+}
+.log-panel.journal .hint {
+  color: #5a4a3a;
+  font-size: 13px;
+}
+.log-panel.journal .clip {
+  display: none;
+}
+
+/* ---------- Work order: a clipboard ---------- */
+.log-panel.clipboard {
+  background:
+    linear-gradient(rgba(60, 90, 130, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(60, 90, 130, 0.18) 1px, transparent 1px),
+    #e8ecef;
+  background-size: 16px 16px, 16px 16px, auto;
+  border: 6px solid #5a3d22;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 14px 30px -18px rgba(0, 0, 0, 0.9);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  padding-top: 26px;
+  transform: rotate(0.3deg);
+}
+.log-panel.clipboard .binding {
+  display: none;
+}
+.log-panel.clipboard .clip {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 96px;
+  height: 22px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #d9dde2, #8a9097 60%, #5c6168);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
+}
+.log-panel.clipboard .clip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 44px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #2b2e33;
+}
+.log-panel.clipboard h3 {
+  color: #1d2a3a;
+  font-family: inherit;
+  letter-spacing: 0.12em;
+  border-bottom: 2px solid #1d2a3a;
+  padding-bottom: 2px;
+}
+.log-panel.clipboard .hint {
+  color: #3a4a5a;
+}
+
+/* ---------- Entries ---------- */
+.log-panel .log {
+  gap: 2px;
+  padding-left: 0;
+}
+.log-panel.journal .log {
+  margin-left: 32px;
+}
+.log-panel .log li {
+  position: relative;
+  background: none;
+  border-left: none;
+  border-radius: 0;
+  padding: 3px 4px 3px 30px;
+  line-height: 28px;
+  font-size: 16px;
+  color: #2b1d12;
+}
+.log-panel.clipboard .log li {
+  line-height: 24px;
+  font-size: 13px;
+  padding-left: 34px;
+}
+.log-panel .log li::before {
+  content: attr(data-glyph);
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  font-size: 15px;
+  line-height: 28px;
+  font-family: system-ui, sans-serif;
+  filter: grayscale(0.2);
+}
+.log-panel.clipboard .log li::before {
+  line-height: 24px;
+  font-size: 13px;
+}
+.log-panel .log li::after {
+  content: attr(data-stamp);
+  position: absolute;
+  right: 6px;
+  top: -4px;
+  font: 10px/1 ui-monospace, Menlo, monospace;
+  letter-spacing: 0.06em;
+  color: rgba(43, 29, 18, 0.5);
+}
+.log-panel .log li[data-n]::after {
+  content: attr(data-n) '  ' attr(data-stamp);
+}
+.log-panel .log li.ok {
+  color: #1f2a3f;
+}
+.log-panel .log li.reject {
+  color: #9a2b22;
+  text-decoration: underline wavy rgba(154, 43, 34, 0.45);
+  text-underline-offset: 4px;
+}
+.log-panel .log li.hint {
+  color: #4a4f58;
+  font-style: italic;
+  background: rgba(255, 230, 150, 0.45);
+  box-shadow: 0 0 0 3px rgba(255, 230, 150, 0.45);
+  border-radius: 2px;
+}
+.log-panel .log li.info {
+  color: #3b2a18;
+  font-weight: 700;
+}
+.log-panel.clipboard .log li.ok { color: #16202e; }
+.log-panel.clipboard .log li.info { color: #1d2a3a; }
+.log-panel .log li:first-child {
+  background: none;
+}
+.log-panel .log li:nth-child(n + 6) {
+  opacity: 0.78;
+}
+.log-panel .log li:nth-child(n + 12) {
+  opacity: 0.6;
+}
+.log-panel .log li.fresh {
+  animation: inkin 700ms steps(24) both;
+}
+@keyframes inkin {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.log-panel .log li.fresh.reject {
+  animation: inkin 700ms steps(24) both, blot 500ms ease-out 700ms both;
+}
+@keyframes blot {
+  0% { text-shadow: 0 0 0 rgba(154, 43, 34, 0); }
+  30% { text-shadow: 0 0 6px rgba(154, 43, 34, 0.5); }
+  100% { text-shadow: 0 0 0 rgba(154, 43, 34, 0); }
+}

@@ -192,7 +192,7 @@ describe('the interface against the engine', () => {
     const room = hook().getRoom();
     $('#btn-hint').click();
     const first = $('#log li');
-    expect(first.className).toBe('hint');
+    expect(first.classList.contains('hint')).toBe(true);
     expect(first.textContent).toBe(`Hint: ${describeAction(room, nextStep(room, createInitialState(room))!)}.`);
     expect($('#action-count').textContent).toContain('1 hint');
 

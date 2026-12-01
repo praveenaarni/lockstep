@@ -29,6 +29,8 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "make the background of this game more unique ... add flying things/more background features, make it creative fun and stick to the theme". The agent added per-wall scenery to the room format (window with rain and lightning, candelabra, fireplace, cobwebs, portrait, hanging bulb, pipes with steam, fan, crates, stains, shelf clutter), wallpaper patterns, and a critter simulation (moths and a spider for the study, flies for the workshop) that steers toward the current light. Presentation only; 78/78 tests pass. | Claude Code (Claude Fable 5.1) | the "themed scenery" commit |
 
+| 2026-12-01 | Praveena | "make the overall background more creative as well / make the log more creative too". The agent added a themed page backdrop (texture, accent glow, drifting embers or wisps, lightning spill), a leather satchel for the inventory, and in-world log styles: a spiral journal (study) and a clipboard work order (workshop) with time stamps, action numbers, glyphs, red-ink refusals and an ink-in animation. One UI test assertion was loosened to allow the extra `fresh` class. | Claude Code (Claude Fable 5.1) | the "page and journal" commit |
+
 ## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
 
 - **Symptom.** In the broken study, pressing Hint on move one said the room

@@ -62,6 +62,16 @@ crates, oil stains, and flies that circle the bulb. Scenery is listed per wall
 in the room file (`views[].decor`), with `presentation.wallpaper` and
 `presentation.critters`.
 
+Around the scene, the page itself is part of the set: a textured backdrop
+tinted with the room's accent, slow embers (study) or wisps (workshop) drifting
+up through fog, and lightning that spills off the window onto the page. Your
+items sit in a leather satchel, and the log is an in-world document: a
+spiral-bound journal of case notes in the study, a clipboard work order on grid
+paper in the workshop (`presentation.logStyle`). Each line carries the time, a
+running action number and a glyph for what happened; refusals are red ink with
+a wavy underline, hints are highlighted in pencil, and new lines ink themselves
+in.
+
 The motion is simulated, not keyframed (`src/web/physics.ts`): damped springs
 drive every hinge, lid, lever and drawer, with overshoot; the clock pendulum and
 hanging frames are pendulums you can set swinging by clicking them; the torch

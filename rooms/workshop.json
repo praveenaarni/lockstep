@@ -619,6 +619,7 @@
       "accent": "#f2b134"
     },
     "wallpaper": "concrete",
-    "critters": "flies"
+    "critters": "flies",
+    "logStyle": "clipboard"
   }
 }
