@@ -89,6 +89,7 @@ const sfx = new Sfx(storage);
 const dust = new Dust(el.dust);
 const critters = new Critters(el.critters);
 const ambient = new Ambient(el.ambient);
+ambient.target = () => el.scene.getBoundingClientRect();
 const lightning = new Lightning(el.flash, () => sfx.thunder());
 /** Where the brightest light in the current wall is, in scene percent, for the moths. */
 let roomLight: { x: number; y: number } | null = null;

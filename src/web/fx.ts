@@ -610,17 +610,48 @@ export class Lightning {
 
 
 /**
- * The page behind the game: slow embers or wisps drifting up through fog,
- * tinted with the room's accent. Full-page canvas, very few particles, stops
- * when the tab is hidden.
+ * The page behind the game. Study: a night sky of stars, embers and fog, moths
+ * and butterflies fluttering around the room's glow, fireflies, and the odd
+ * bat. Workshop: wisps, flies, and sparks spat from a grinder off-screen. One
+ * full-page canvas, cheap per frame, stopped when the tab is hidden.
  */
+interface Wing {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  phase: number;
+  seed: number;
+  size: number;
+  hue: [string, string];
+  tx: number;
+  ty: number;
+  retarget: number;
+}
+const WING_HUES: Array<[string, string]> = [
+  ['#e0a458', '#7a4a16'],
+  ['#f1e2b8', '#8a7146'],
+  ['#c98a9a', '#6a3646'],
+  ['#9a86c7', '#4a3a72'],
+  ['#d9c27a', '#6f5a1e'],
+];
+
 export class Ambient {
   private raf = 0;
   private last = 0;
   private motes: Array<{ x: number; y: number; vx: number; vy: number; r: number; a: number; seed: number }> = [];
   private fog: Array<{ x: number; y: number; r: number; vx: number; a: number }> = [];
+  private stars: Array<{ x: number; y: number; r: number; p: number }> = [];
+  private wings: Wing[] = [];
+  private flies: Array<{ x: number; y: number; vx: number; vy: number; seed: number }> = [];
+  private fireflies: Array<{ x: number; y: number; vx: number; vy: number; p: number; seed: number }> = [];
+  private sparks: Array<{ x: number; y: number; vx: number; vy: number; life: number }> = [];
+  private nextSpark = 0;
+  private bat: { x: number; y: number; vx: number; phase: number; active: boolean; next: number } = { x: 0, y: 0, vx: 0, phase: 0, active: false, next: 0 };
   private tint = { r: 224, g: 164, b: 88 };
   private mode: 'embers' | 'wisps' = 'embers';
+  /** The rectangle the creatures gather around: the game scene. */
+  target: (() => DOMRect | null) | null = null;
   constructor(private canvas: HTMLCanvasElement) {}
 
   setTheme(accent: string, mode: 'embers' | 'wisps'): void {
@@ -629,6 +660,10 @@ export class Ambient {
     if (mode !== this.mode) {
       this.mode = mode;
       this.motes = [];
+      this.wings = [];
+      this.flies = [];
+      this.fireflies = [];
+      this.sparks = [];
     }
   }
 
@@ -642,44 +677,297 @@ export class Ambient {
       this.last = t;
       const { width: w, height: h } = this.canvas;
       ctx.clearRect(0, 0, w, h);
-      if (this.fog.length === 0) for (let i = 0; i < 5; i++) this.fog.push({ x: Math.random() * w, y: h * (0.3 + Math.random() * 0.7), r: 180 + Math.random() * 260, vx: (Math.random() - 0.5) * 6, a: 0.05 + Math.random() * 0.05 });
-      while (this.motes.length < (this.mode === 'embers' ? 36 : 22)) this.motes.push(this.spawn(w, h, true));
-      const { r, g, b } = this.tint;
-      for (const f of this.fog) {
-        f.x += f.vx * dt;
-        if (f.x < -f.r) f.x = w + f.r;
-        if (f.x > w + f.r) f.x = -f.r;
-        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
-        grad.addColorStop(0, `rgba(${r},${g},${b},${f.a})`);
-        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        ctx.fillStyle = grad;
-        ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
-      }
-      for (const m of this.motes) {
-        const sway = Math.sin(t / 1400 + m.seed) * (this.mode === 'embers' ? 9 : 4);
-        m.x += (m.vx + sway) * dt;
-        m.y += m.vy * dt;
-        m.a += (Math.random() - 0.5) * dt * 0.6;
-        m.a = Math.max(0.05, Math.min(0.5, m.a));
-        if (m.y < -10 || m.x < -10 || m.x > w + 10) Object.assign(m, this.spawn(w, h, false));
-        if (this.mode === 'embers') {
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${r},${g},${b},${m.a})`;
-          ctx.shadowColor = `rgba(${r},${g},${b},0.8)`;
-          ctx.shadowBlur = 8;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-        } else {
-          ctx.beginPath();
-          ctx.ellipse(m.x, m.y, m.r * 4, m.r * 1.2, 0.2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(200,205,210,${m.a * 0.35})`;
-          ctx.fill();
-        }
+      const study = this.mode === 'embers';
+      const rect = this.target?.() ?? null;
+      const cx = rect ? rect.left + rect.width / 2 : w / 2;
+      const cy = rect ? rect.top + rect.height / 2 : h / 2;
+
+      if (study) this.drawStars(ctx, t, w, h);
+      this.drawFog(ctx, dt, w, h);
+      this.drawMotes(ctx, t, dt, w, h);
+      if (study) {
+        this.stepWings(ctx, t, dt, w, h, rect, cx, cy);
+        this.stepFireflies(ctx, t, dt, w, h);
+        this.stepBat(ctx, t, dt, w, h);
+      } else {
+        this.stepFlies(ctx, t, dt, w, h, cx, cy);
+        this.stepSparks(ctx, t, dt, w, h);
       }
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
+  }
+
+  private drawStars(ctx: CanvasRenderingContext2D, t: number, w: number, h: number): void {
+    if (this.stars.length === 0 || this.stars.length < 60) {
+      this.stars = [];
+      for (let i = 0; i < 90; i++) this.stars.push({ x: Math.random() * w, y: Math.random() * h * 0.45, r: 0.4 + Math.random() * 1.1, p: Math.random() * 6 });
+    }
+    for (const s of this.stars) {
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t / 900 + s.p));
+      ctx.fillStyle = `rgba(255, 244, 220, ${(0.5 * tw).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private drawFog(ctx: CanvasRenderingContext2D, dt: number, w: number, h: number): void {
+    if (this.fog.length === 0) for (let i = 0; i < 5; i++) this.fog.push({ x: Math.random() * w, y: h * (0.3 + Math.random() * 0.7), r: 180 + Math.random() * 260, vx: (Math.random() - 0.5) * 6, a: 0.05 + Math.random() * 0.05 });
+    const { r, g, b } = this.tint;
+    for (const f of this.fog) {
+      f.x += f.vx * dt;
+      if (f.x < -f.r) f.x = w + f.r;
+      if (f.x > w + f.r) f.x = -f.r;
+      const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      grad.addColorStop(0, `rgba(${r},${g},${b},${f.a})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+    }
+  }
+
+  private drawMotes(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    while (this.motes.length < (this.mode === 'embers' ? 36 : 22)) this.motes.push(this.spawn(w, h, true));
+    const { r, g, b } = this.tint;
+    for (const m of this.motes) {
+      const sway = Math.sin(t / 1400 + m.seed) * (this.mode === 'embers' ? 9 : 4);
+      m.x += (m.vx + sway) * dt;
+      m.y += m.vy * dt;
+      m.a = Math.max(0.05, Math.min(0.5, m.a + (Math.random() - 0.5) * dt * 0.6));
+      if (m.y < -10 || m.x < -10 || m.x > w + 10) Object.assign(m, this.spawn(w, h, false));
+      if (this.mode === 'embers') {
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${r},${g},${b},${m.a})`;
+        ctx.shadowColor = `rgba(${r},${g},${b},0.8)`;
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y, m.r * 4, m.r * 1.2, 0.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(200,205,210,${m.a * 0.35})`;
+        ctx.fill();
+      }
+    }
+  }
+
+  /** A point just outside the scene's edge, where a butterfly would hover in the room's glow. */
+  private perimeterPoint(rect: DOMRect | null, w: number, h: number): [number, number] {
+    if (!rect) return [Math.random() * w, Math.random() * h];
+    const pad = 40 + Math.random() * 90;
+    const side = Math.floor(Math.random() * 4);
+    const u = Math.random();
+    if (side === 0) return [rect.left - pad, rect.top + u * rect.height];
+    if (side === 1) return [rect.right + pad, rect.top + u * rect.height];
+    if (side === 2) return [rect.left + u * rect.width, rect.top - pad];
+    return [rect.left + u * rect.width, rect.bottom + pad];
+  }
+
+  private stepWings(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number, rect: DOMRect | null, cx: number, cy: number): void {
+    while (this.wings.length < 6) {
+      const [tx, ty] = this.perimeterPoint(rect, w, h);
+      this.wings.push({ x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, phase: Math.random() * 6, seed: Math.random() * 10, size: 7 + Math.random() * 6, hue: WING_HUES[Math.floor(Math.random() * WING_HUES.length)]!, tx, ty, retarget: t + 3000 + Math.random() * 5000 });
+    }
+    for (const b of this.wings) {
+      if (t > b.retarget) {
+        [b.tx, b.ty] = this.perimeterPoint(rect, w, h);
+        b.retarget = t + 3000 + Math.random() * 6000;
+      }
+      // Seek the waypoint, wander a little, and bob with the wing beat.
+      const dx = b.tx - b.x;
+      const dy = b.ty - b.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const n1 = Math.sin(t / 700 + b.seed) + Math.sin(t / 290 + b.seed * 1.9) * 0.5;
+      const n2 = Math.cos(t / 610 + b.seed * 2.1) + Math.sin(t / 230 + b.seed) * 0.5;
+      b.vx += ((dx / d) * 120 * Math.min(1, d / 150) + n1 * 60) * dt;
+      b.vy += ((dy / d) * 120 * Math.min(1, d / 150) + n2 * 60 - 25 * Math.sin(b.phase)) * dt;
+      const sp = Math.hypot(b.vx, b.vy);
+      const max = 70;
+      if (sp > max) {
+        b.vx = (b.vx / sp) * max;
+        b.vy = (b.vy / sp) * max;
+      }
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.phase += dt * 14;
+      // Stay off the room itself: if a butterfly drifts over the scene, nudge it out.
+      if (rect && b.x > rect.left && b.x < rect.right && b.y > rect.top && b.y < rect.bottom) {
+        b.vx += (b.x < cx ? -1 : 1) * 160 * dt;
+        b.vy += (b.y < cy ? -1 : 1) * 160 * dt;
+      }
+      this.drawButterfly(ctx, b);
+    }
+  }
+
+  private drawButterfly(ctx: CanvasRenderingContext2D, b: Wing): void {
+    const flap = 0.25 + 0.75 * Math.abs(Math.sin(b.phase));
+    const heading = Math.atan2(b.vy, b.vx);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(heading + Math.PI / 2);
+    const s = b.size;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side * flap, 1);
+      const grad = ctx.createLinearGradient(0, -s, s * 1.4, s);
+      grad.addColorStop(0, b.hue[0]);
+      grad.addColorStop(1, b.hue[1]);
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = 0.9;
+      // Forewing
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(s * 0.9, -s * 1.3, s * 1.7, -s * 0.8, s * 1.3, -s * 0.05);
+      ctx.bezierCurveTo(s * 1.1, s * 0.2, s * 0.5, s * 0.15, 0, 0);
+      ctx.fill();
+      // Hindwing
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(s * 0.9, s * 0.2, s * 1.1, s * 0.9, s * 0.5, s * 1.1);
+      ctx.bezierCurveTo(s * 0.2, s * 1.0, 0, s * 0.5, 0, 0);
+      ctx.fill();
+      // Wing spot
+      ctx.fillStyle = 'rgba(20, 12, 6, 0.55)';
+      ctx.beginPath();
+      ctx.arc(s * 0.95, -s * 0.5, s * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#2a1c10';
+    ctx.beginPath();
+    ctx.ellipse(0, s * 0.1, s * 0.13, s * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(42, 28, 16, 0.8)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.5);
+    ctx.lineTo(-s * 0.35, -s * 1.0);
+    ctx.moveTo(0, -s * 0.5);
+    ctx.lineTo(s * 0.35, -s * 1.0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private stepFireflies(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    while (this.fireflies.length < 14) this.fireflies.push({ x: Math.random() * w, y: h * (0.3 + Math.random() * 0.7), vx: 0, vy: 0, p: Math.random() * 6, seed: Math.random() * 10 });
+    for (const f of this.fireflies) {
+      f.vx += (Math.sin(t / 900 + f.seed) * 18 - f.vx) * dt;
+      f.vy += (Math.cos(t / 1100 + f.seed * 1.3) * 12 - f.vy) * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.x < 0) f.x = w;
+      if (f.x > w) f.x = 0;
+      if (f.y < h * 0.2) f.y = h;
+      if (f.y > h) f.y = h * 0.2;
+      // Blink: a slow pulse with a sharp peak.
+      const glow = Math.pow(0.5 + 0.5 * Math.sin(t / 650 + f.p), 6);
+      if (glow < 0.03) continue;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 1.6 + glow * 1.6, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(214, 255, 140, ${(0.25 + 0.7 * glow).toFixed(3)})`;
+      ctx.shadowColor = 'rgba(190, 255, 120, 0.9)';
+      ctx.shadowBlur = 10 * glow;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  /** Once in a while a bat crosses the top of the page. */
+  private stepBat(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    const b = this.bat;
+    if (!b.active) {
+      if (b.next === 0) b.next = t + 8000 + Math.random() * 15000;
+      if (t < b.next) return;
+      b.active = true;
+      const fromLeft = Math.random() > 0.5;
+      b.x = fromLeft ? -40 : w + 40;
+      b.vx = (fromLeft ? 1 : -1) * (160 + Math.random() * 120);
+      b.y = h * (0.05 + Math.random() * 0.2);
+      b.phase = 0;
+    }
+    b.x += b.vx * dt;
+    b.phase += dt * 16;
+    b.y += Math.sin(b.phase * 0.5) * 18 * dt;
+    if (b.x < -60 || b.x > w + 60) {
+      b.active = false;
+      b.next = t + 20000 + Math.random() * 30000;
+      return;
+    }
+    const flap = Math.sin(b.phase) * 0.6;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (b.vx < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = 'rgba(8, 6, 10, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-10, -8 - flap * 10, -22, -2 - flap * 14);
+    ctx.quadraticCurveTo(-14, 2, -8, 4);
+    ctx.quadraticCurveTo(-4, 2, 0, 5);
+    ctx.quadraticCurveTo(4, 2, 8, 4);
+    ctx.quadraticCurveTo(14, 2, 22, -2 - flap * 14);
+    ctx.quadraticCurveTo(10, -8 - flap * 10, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private stepFlies(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number, cx: number, cy: number): void {
+    while (this.flies.length < 4) this.flies.push({ x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, seed: Math.random() * 10 });
+    for (const f of this.flies) {
+      const n1 = Math.sin(t / 300 + f.seed) + Math.sin(t / 130 + f.seed * 1.7);
+      const n2 = Math.cos(t / 260 + f.seed * 2.3) + Math.sin(t / 110 + f.seed);
+      f.vx += (n1 * 300 + (cx - f.x) * 0.4) * dt;
+      f.vy += (n2 * 300 + (cy - f.y) * 0.4) * dt;
+      if (Math.random() < dt * 5) {
+        f.vx += (Math.random() - 0.5) * 500;
+        f.vy += (Math.random() - 0.5) * 500;
+      }
+      const sp = Math.hypot(f.vx, f.vy);
+      if (sp > 220) {
+        f.vx = (f.vx / sp) * 220;
+        f.vy = (f.vy / sp) * 220;
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      ctx.fillStyle = 'rgba(15, 15, 18, 0.9)';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y, 2.4, 1.5, Math.atan2(f.vy, f.vx), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /** A grinder off the bottom-left corner throws a shower of sparks now and then. */
+  private stepSparks(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    if (t > this.nextSpark) {
+      this.nextSpark = t + 7000 + Math.random() * 14000;
+      const ox = Math.random() > 0.5 ? 0 : w;
+      for (let i = 0; i < 70; i++) {
+        const a = (ox === 0 ? -0.9 : Math.PI + 0.9) + (Math.random() - 0.5) * 0.9;
+        const v = 260 + Math.random() * 420;
+        this.sparks.push({ x: ox, y: h - 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6 + Math.random() * 0.9 });
+      }
+    }
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i]!;
+      s.vy += 900 * dt;
+      s.vx *= 1 - dt * 0.6;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      if (s.life <= 0 || s.y > h + 10) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      const k = Math.min(1, s.life);
+      ctx.strokeStyle = `rgba(255, ${Math.round(150 + 100 * k)}, ${Math.round(60 * k)}, ${(0.4 + 0.6 * k).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03);
+      ctx.stroke();
+    }
   }
 
   stop(): void {
@@ -691,6 +979,7 @@ export class Ambient {
   resize(): void {
     this.canvas.width = Math.max(1, window.innerWidth);
     this.canvas.height = Math.max(1, window.innerHeight);
+    this.stars = [];
   }
 
   private spawn(w: number, h: number, anywhere: boolean) {

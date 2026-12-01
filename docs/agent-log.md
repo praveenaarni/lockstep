@@ -31,6 +31,8 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "make the overall background more creative as well / make the log more creative too". The agent added a themed page backdrop (texture, accent glow, drifting embers or wisps, lightning spill), a leather satchel for the inventory, and in-world log styles: a spiral journal (study) and a clipboard work order (workshop) with time stamps, action numbers, glyphs, red-ink refusals and an ink-in animation. One UI test assertion was loosened to allow the extra `fresh` class. | Claude Code (Claude Fable 5.1) | the "page and journal" commit |
 
+| 2026-12-01 | Praveena | "make the overall background more unique too ... add the butterflies on the overall background too and more". The agent extended the page canvas with stars, butterflies and moths that steer around the scene's perimeter, fireflies, a passing bat, flies, grinder sparks, and themed page corners. Presentation only; 78/78 tests pass. | Claude Code (Claude Fable 5.1) | the "page creatures" commit |
+
 ## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
 
 - **Symptom.** In the broken study, pressing Hint on move one said the room

@@ -1995,3 +1995,48 @@ body.flash {
   30% { text-shadow: 0 0 6px rgba(154, 43, 34, 0.5); }
   100% { text-shadow: 0 0 0 rgba(154, 43, 34, 0); }
 }
+
+/* ---------- Page corners ---------- */
+.page-corner {
+  position: fixed;
+  width: 150px;
+  height: 150px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+}
+.page-corner.tl { left: 0; top: 0; }
+.page-corner.tr { right: 0; top: 0; transform: scaleX(-1); }
+.page-corner.bl { left: 0; bottom: 0; transform: scaleY(-1); }
+.page-corner.br { right: 0; bottom: 0; transform: scale(-1, -1); }
+body[data-theme='study'] .page-corner {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><g fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='0.7'><path d='M0 14Q8 8 14 0M0 30Q17 17 30 0M0 48Q26 26 48 0M0 68Q37 37 68 0M0 90Q50 50 90 0'/><path d='M0 0L100 22M0 0L92 52M0 0L72 72M0 0L52 92M0 0L22 100'/></g></svg>") no-repeat;
+  background-size: contain;
+}
+body[data-theme='study'] .page-corner.bl,
+body[data-theme='study'] .page-corner.br {
+  display: none;
+}
+body[data-theme='workshop'] .page-corner {
+  width: 220px;
+  height: 36px;
+  opacity: 0.8;
+  background: repeating-linear-gradient(-45deg, #e6b422 0 14px, #1a1a1a 14px 28px);
+  clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+body[data-theme='workshop'] .page-corner.tl,
+body[data-theme='workshop'] .page-corner.tr {
+  top: 96px;
+}
+body[data-theme='workshop'] .page-corner::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 50px;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
+  background: radial-gradient(circle, #cfd3d8 0 2.5px, transparent 3px) 0 50% / 36px 8px repeat-x;
+  opacity: 0.9;
+}

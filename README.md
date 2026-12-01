@@ -64,7 +64,11 @@ in the room file (`views[].decor`), with `presentation.wallpaper` and
 
 Around the scene, the page itself is part of the set: a textured backdrop
 tinted with the room's accent, slow embers (study) or wisps (workshop) drifting
-up through fog, and lightning that spills off the window onto the page. Your
+up through fog, and lightning that spills off the window onto the page. The
+study's page has a star field, butterflies and moths that flutter around the
+room's glow, blinking fireflies, the odd bat crossing the top, and cobwebs in
+the corners; the workshop's has flies, showers of sparks from a grinder
+off-screen, and hazard tape with rivets in the corners. Your
 items sit in a leather satchel, and the log is an in-world document: a
 spiral-bound journal of case notes in the study, a clipboard work order on grid
 paper in the workshop (`presentation.logStyle`). Each line carries the time, a
