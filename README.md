@@ -22,10 +22,27 @@ npm install
 npm run dev
 ```
 
-Open the printed URL. The room picker in the top bar switches between the real
-room (**The Locked Study**), the deliberately broken copy, and the test rooms.
-**Run solver** checks the current room in the browser. Progress is saved to
-`localStorage` after every action; close the tab and come back.
+Open the printed URL. The room picker in the top bar switches between the two
+real rooms (**The Locked Study**, **The Shuttered Workshop**), the deliberately
+broken copy of the study, the test rooms, and any room file you load. Progress
+is saved to `localStorage` after every action; close the tab and come back.
+
+The solver is part of play, not just a check:
+
+- **Hint** asks the solver for the next move on a shortest path from where you
+  are, and says so honestly when no move can help.
+- **Warn before dead ends** runs the solver on every move before it happens and
+  asks first if the move would make the room unwinnable. Off by default so the
+  demo can show a softlock being found.
+- **Dead-end banner** appears the moment you enter a state from which the door
+  can no longer open, with a button that shows the trace that got you there.
+- **Run solver** prints the verdict and draws the whole reachable state graph:
+  grey states can still win, red ones are dead ends, green is the goal, amber is
+  you.
+- **Par** on the win screen is the shortest possible number of actions, so a
+  score means something.
+- **Load room…** takes a `.json` room file, runs it through the validator, and
+  either lists every problem or adds it to the picker. New puzzles need no code.
 
 | Command | What it does |
 | --- | --- |
@@ -34,6 +51,7 @@ room (**The Locked Study**), the deliberately broken copy, and the test rooms.
 | `npm run solve -- rooms/study-broken.json` | Solve one room and print the trace |
 | `npm run validate -- rooms/study.json` | Check a room file and list every problem |
 | `npm run bench` | Time the solver on the full room (budget: 10 s) |
+| `npm run graph -- rooms/study-broken.json > graph.svg` | Draw a room's reachable state graph |
 | `npm run build` | Typecheck and produce a static site in `dist/` |
 
 **Where to clone it.** Keep the checkout outside any iCloud-synced folder
@@ -47,13 +65,15 @@ turned a 1-second test suite into a 65-minute one; see `docs/agent-log.md`.
 rooms/
   study.json                the six-puzzle room the demo plays
   study-broken.json         same room, but the cabinet key snaps off: the planted softlock
+  workshop.json             a second room written as data only: item combination, a padlock, levers
   tests/good/*.json         5 rooms the solver must pass          }  the answer key:
   tests/broken/*.json       10 rooms with one known softlock each }  agents may not edit
   tests/expected.json       the verdict (and trace length) each room must get
 src/
   rules/     the shared rules module: room types, validator, and the engine
              (availableActions + apply). The game and the solver both import it.
-  solver/    breadth-first search over game states + backward reachability from the goal
+  solver/    breadth-first search over game states + backward reachability from the goal;
+             exposes the graph (for the picture and for hints)
   harness/   trace replay and an independent "is this state stuck?" search
   save/      save-file format and storage adapter
   web/       the point-and-click interface (plain HTML, CSS, TypeScript via Vite)
@@ -108,6 +128,13 @@ Everything below runs on every commit (`.github/workflows/ci.yml`).
   must give the same verdict on both.
 - **Solver speed.** The full room must solve in under 10 seconds. It currently
   takes a few milliseconds; `npm run bench` prints the number.
+- **The interface matches the engine.** `test/ui.test.ts` boots the real page
+  in a DOM, clicks through the shortest win of both rooms, and, for every
+  reachable state of the study, checks that each hotspot's menu offers exactly
+  the actions `availableActions` allows and the inventory shows exactly the
+  items held. It also fires the dead-end banner and guard on the real softlock,
+  checks hints against the solver, and feeds a bad room file through the
+  validator.
 - **Answer key lock.** A pull request that touches `rooms/tests/` fails CI.
   Changing the answer key is a deliberate act done directly on `main`.
 

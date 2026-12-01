@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { loadExpected, loadSuiteRooms } from '../src/cli/load';
-import { solve } from '../src/solver';
+import { nextStep, solve } from '../src/solver';
+import { createInitialState } from '../src/rules';
 
 const expected = loadExpected();
 const rooms = loadSuiteRooms();
@@ -59,5 +60,13 @@ describe('softlock suite', () => {
       }
     }
     expect(broken).toEqual(good);
+  });
+
+  it('nextStep gives a move from any winnable state, even in a room that has dead ends elsewhere', () => {
+    const broken = rooms.find((r) => r.id === 'study-broken')!.room;
+    const first = nextStep(broken, createInitialState(broken));
+    expect(first).not.toBeNull();
+    const verdict = solve(broken);
+    if (verdict.status === 'softlock') expect(nextStep(broken, verdict.stuckState)).toBeNull();
   });
 });

@@ -26,7 +26,7 @@ export interface SuiteRoom {
 /** Every room the softlock suite runs on: the two main rooms plus rooms/tests/{good,broken}. */
 export function loadSuiteRooms(): SuiteRoom[] {
   const rooms: SuiteRoom[] = [];
-  for (const name of ['study.json', 'study-broken.json']) {
+  for (const name of ['study.json', 'study-broken.json', 'workshop.json']) {
     const file = join(ROOMS_DIR, name);
     const room = loadRoom(file);
     rooms.push({ id: room.id, file, room, group: 'main' });

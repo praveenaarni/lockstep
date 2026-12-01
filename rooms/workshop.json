@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "id": "workshop",
+  "title": "The Shuttered Workshop",
+  "intro": "The roller shutter came down behind you and the latch clicked. Tools everywhere, but the one key you need is somewhere you cannot reach.",
+  "credits": "Text and puzzle design by the Lockstep team. Icons are standard emoji.",
+  "start": { "view": "bench" },
+  "views": [
+    { "id": "bench", "name": "Workbench" },
+    { "id": "wall", "name": "Tool wall" },
+    { "id": "door", "name": "Shutter" }
+  ],
+  "items": [
+    { "id": "string", "name": "Length of string", "icon": "🧵", "description": "About two metres of waxed string." },
+    { "id": "magnet", "name": "Magnet", "icon": "🧲", "description": "A small, strong magnet from a jar of odds and ends." },
+    { "id": "magnet_line", "name": "Magnet on a string", "icon": "🎣", "description": "The magnet, tied to the string. A fishing line for metal." },
+    { "id": "brass_key", "name": "Brass key", "icon": "🔑", "description": "A brass padlock key, still wet." },
+    { "id": "screwdriver", "name": "Screwdriver", "icon": "🪛", "description": "A stubby cross-head screwdriver." },
+    { "id": "oil_can", "name": "Oil can", "icon": "🛢️", "description": "Light machine oil. Useful for squeaks, not for locks." }
+  ],
+  "flags": [
+    { "id": "made_line", "description": "Tied the magnet to the string" },
+    { "id": "fished_key", "description": "Fished the key out of the drain" },
+    { "id": "knows_padlock_code", "description": "Read the safety poster" },
+    { "id": "toolbox_open", "description": "Opened the padlocked toolbox" },
+    { "id": "vent_open", "description": "Unscrewed the vent panel" },
+    { "id": "knows_lever_order", "description": "Read the order scratched inside the vent" },
+    { "id": "shutter_unlocked", "description": "The three levers released the shutter latch" },
+    { "id": "oiled", "description": "Oiled the shutter runners (harmless)" },
+    { "id": "escaped", "description": "Lifted the shutter" }
+  ],
+  "goal": { "flag": "escaped" },
+  "hotspots": [
+    {
+      "id": "jar", "name": "Jar of odds and ends", "view": "bench", "box": { "x": 8, "y": 48, "w": 16, "h": 22 }, "icon": "🫙",
+      "interactions": [
+        { "kind": "take", "item": "magnet", "text": "Among the washers and bent nails: a small, strong magnet." },
+        { "kind": "inspect", "text": "Washers, bent nails, a few screws. Nothing you can hold on to." }
+      ]
+    },
+    {
+      "id": "workbench", "name": "Workbench", "view": "bench", "box": { "x": 30, "y": 54, "w": 40, "h": 20 }, "icon": "🛠️",
+      "interactions": [
+        {
+          "kind": "use", "item": "string", "requires": { "items": ["magnet"] },
+          "text": "You tie the magnet to the end of the string. A fishing line for metal.",
+          "rejectText": "You could tie the string to something, if you had anything worth tying it to.",
+          "effects": { "removeItems": ["string", "magnet"], "giveItems": ["magnet_line"], "setFlags": ["made_line"] }
+        },
+        {
+          "kind": "use", "item": "magnet", "requires": { "items": ["string"] },
+          "text": "You tie the magnet to the end of the string. A fishing line for metal.",
+          "rejectText": "The magnet sticks to the vice. Satisfying, but not useful on its own.",
+          "effects": { "removeItems": ["string", "magnet"], "giveItems": ["magnet_line"], "setFlags": ["made_line"] }
+        },
+        { "kind": "inspect", "text": "A scarred wooden bench with a vice. Room to work." }
+      ]
+    },
+    {
+      "id": "toolbox", "name": "Padlocked toolbox", "view": "bench", "box": { "x": 74, "y": 50, "w": 20, "h": 24 }, "icon": "🧰",
+      "interactions": [
+        {
+          "kind": "enter", "input": { "kind": "digits", "length": 3 }, "answer": "361", "clues": ["knows_padlock_code"],
+          "text": "The combination padlock pops open. Inside, a stubby screwdriver.", "rejectText": "The dials spin. The shackle stays put.",
+          "effects": { "setFlags": ["toolbox_open"], "giveItems": ["screwdriver"] }
+        },
+        { "kind": "inspect", "requires": { "flags": ["toolbox_open"] }, "text": "The open toolbox. Just a tray of rusty drill bits now." },
+        { "kind": "inspect", "text": "A steel toolbox with a three-dial combination padlock." }
+      ]
+    },
+    {
+      "id": "poster", "name": "Safety poster", "view": "bench", "box": { "x": 36, "y": 8, "w": 28, "h": 30 }, "icon": "📋",
+      "interactions": [
+        { "kind": "inspect", "text": "A faded poster: SAFETY FIRST. 3 CHECKS. 6 TOOLS. 1 EXIT. Someone has circled the numbers in pencil.", "effects": { "setFlags": ["knows_padlock_code"] } }
+      ]
+    },
+    {
+      "id": "pegboard", "name": "Pegboard", "view": "wall", "box": { "x": 10, "y": 10, "w": 44, "h": 40 }, "icon": "🧵",
+      "interactions": [
+        { "kind": "take", "item": "string", "text": "A length of waxed string hangs from a peg. You take it." },
+        { "kind": "inspect", "text": "Outlines of tools that are not there any more. One peg still has something on it." }
+      ]
+    },
+    {
+      "id": "oil_shelf", "name": "Shelf", "view": "wall", "box": { "x": 62, "y": 14, "w": 30, "h": 18 }, "icon": "🛢️",
+      "interactions": [
+        { "kind": "take", "item": "oil_can", "text": "A can of light machine oil." },
+        { "kind": "inspect", "text": "Dusty tins of paint and one oil can." }
+      ]
+    },
+    {
+      "id": "vent", "name": "Vent panel", "view": "wall", "box": { "x": 62, "y": 50, "w": 26, "h": 24 }, "icon": "🌬️",
+      "interactions": [
+        {
+          "kind": "use", "item": "screwdriver", "consume": false,
+          "text": "Four screws later the panel swings open.",
+          "effects": { "setFlags": ["vent_open"] }
+        },
+        {
+          "kind": "inspect", "requires": { "flags": ["vent_open"] },
+          "text": "Scratched into the inside of the panel: GREEN, BLUE, RED. Someone has been through this before.",
+          "effects": { "setFlags": ["knows_lever_order"] }
+        },
+        { "kind": "inspect", "text": "A ventilation panel held on by four cross-head screws." }
+      ]
+    },
+    {
+      "id": "drain", "name": "Floor drain", "view": "door", "box": { "x": 10, "y": 72, "w": 20, "h": 16 }, "icon": "🕳️",
+      "interactions": [
+        {
+          "kind": "use", "item": "magnet_line", "consume": false,
+          "text": "You lower the magnet into the drain. A clink, a tug, and up comes a dripping brass key.",
+          "effects": { "setFlags": ["fished_key"], "giveItems": ["brass_key"] }
+        },
+        { "kind": "inspect", "requires": { "flags": ["fished_key"] }, "text": "An empty drain." },
+        { "kind": "inspect", "text": "Something brass glints at the bottom of the drain, well out of arm's reach." }
+      ]
+    },
+    {
+      "id": "levers", "name": "Three levers", "view": "door", "box": { "x": 70, "y": 30, "w": 22, "h": 30 }, "icon": "🎚️",
+      "interactions": [
+        {
+          "kind": "enter", "input": { "kind": "order", "options": ["red", "green", "blue"] }, "answer": "green,blue,red", "clues": ["knows_lever_order"],
+          "text": "Green, blue, red. Somewhere inside the shutter a latch releases.", "rejectText": "The levers clunk back to neutral.",
+          "effects": { "setFlags": ["shutter_unlocked"] }
+        },
+        { "kind": "inspect", "text": "Three painted levers, red, green and blue, wired to the shutter latch." }
+      ]
+    },
+    {
+      "id": "shutter", "name": "Roller shutter", "view": "door", "box": { "x": 32, "y": 10, "w": 34, "h": 64 }, "icon": "🚪",
+      "interactions": [
+        {
+          "kind": "use", "item": "brass_key", "requires": { "flags": ["shutter_unlocked"] }, "consume": false,
+          "text": "The brass key turns the padlock, the latch is already free, and the shutter rattles up. Daylight.",
+          "rejectText": "The key fits the padlock, but the latch behind it has not released. The levers must do that.",
+          "effects": { "setFlags": ["escaped"] }
+        },
+        {
+          "kind": "use", "item": "oil_can", "text": "You oil the runners. The shutter would slide beautifully, if it were unlocked.",
+          "effects": { "setFlags": ["oiled"] }
+        },
+        { "kind": "inspect", "text": "A steel roller shutter, padlocked at the bottom, with a latch mechanism behind it." }
+      ]
+    }
+  ]
+}

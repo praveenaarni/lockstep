@@ -21,6 +21,22 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "make the repo public and set up github pages", then "do the final project write up" with the course template attached. The agent added the Pages workflow, filled the six-slide template from the repository state, and verified each claim (for example, re-running the solver on broken-07 with clues ignored to confirm the free-guessing false negative). | Claude Code (Claude Fable 5.1) | c170daa, 9ee86f1, and the docs commit that adds this row |
 
+| 2026-12-01 | Praveena | "add more unique features to the game ... update the write up based on what you build out". The agent added solver-powered hints, the dead-end banner and guard, par on the win screen, saved stats, loading room files through the validator, the state-graph drawing (in the solver panel and as `npm run graph`), a second room (The Shuttered Workshop), and a DOM test that drives the real interface against the engine. Two bugs found while doing it are recorded below. | Claude Code (Claude Fable 5.1) | the feature commit after f6f29ce |
+
+## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
+
+- **Symptom.** In the broken study, pressing Hint on move one said the room
+  could no longer be won. It plainly could.
+- **Cause.** The first version of `nextStep` and of the dead-end check reused
+  `solve()`'s verdict and treated anything other than `ok` as "lost". But the
+  verdict is `softlock` whenever *any* dead end is reachable from the state,
+  which says nothing about whether the current state itself can still win.
+- **Fix.** `nextStep` now explores from the current state and takes the first
+  move toward the first goal it finds; the banner and guard use the harness's
+  `canReachGoal`. Both are covered by tests (`test/ui.test.ts`, the
+  `nextStep` case in `test/softlock-suite.test.ts`), which failed before the
+  fix and pass after.
+
 ## Debugging record: the 65-minute test run (2026-11-29)
 
 - **Symptom.** `npm test` took 92 s, then 65 min with one `TestTimeoutError` in

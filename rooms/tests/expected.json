@@ -8,6 +8,10 @@
     "verdict": "softlock",
     "note": "The full room with the cabinet key consumed on use. The trace must end by using the key on the right cabinet."
   },
+  "workshop": {
+    "verdict": "ok",
+    "note": "Second room, built from data alone: item combination (string + magnet), a three-digit padlock, an ordering lock, and a harmless decoy item."
+  },
   "good-01-key-and-door": {
     "verdict": "ok",
     "note": "Smallest possible room: take key, use key on door."

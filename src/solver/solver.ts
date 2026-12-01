@@ -10,16 +10,8 @@
  * change the outcome (the wall being looked at, message history, the order
  * items were collected). That keeps the search small.
  */
-import {
-  apply,
-  availableActions,
-  createInitialState,
-  isWon,
-  stateKey,
-  type Action,
-  type GameState,
-  type RoomFile,
-} from '../rules';
+import type { Action, GameState, RoomFile } from '../rules';
+import { exploreGraph, pathTo, type StateGraph } from './graph';
 
 export type Verdict =
   | {
@@ -59,80 +51,29 @@ export interface SolveOptions {
 export function solve(room: RoomFile, from?: GameState, options: SolveOptions = {}): Verdict {
   const started = now();
   const maxStates = options.maxStates ?? 2_000_000;
-  const start = from ?? createInitialState(room);
-
-  // Forward breadth-first search. Node i is the i-th state discovered; because
-  // BFS discovers states in order of distance, index order is depth order.
-  const index = new Map<string, number>();
-  const states: GameState[] = [];
-  const parent: number[] = [];
-  const parentAction: (Action | null)[] = [];
-  const successors: number[][] = [];
-  const goals: number[] = [];
-
-  const visit = (state: GameState, from: number, via: Action | null): number => {
-    const key = stateKey(state);
-    let i = index.get(key);
-    if (i === undefined) {
-      i = states.length;
-      index.set(key, i);
-      states.push(state);
-      parent.push(from);
-      parentAction.push(via);
-      successors.push([]);
-      if (isWon(room, state)) goals.push(i);
+  let graph: StateGraph;
+  try {
+    graph = exploreGraph(room, from, maxStates);
+  } catch (e) {
+    const message = (e as Error).message;
+    if (message.startsWith('more than')) {
+      return { status: 'aborted', statesExplored: maxStates, elapsedMs: now() - started, reason: message };
     }
-    return i;
-  };
-
-  visit(start, -1, null);
-  for (let i = 0; i < states.length; i++) {
-    if (states.length > maxStates) {
-      return { status: 'aborted', statesExplored: states.length, elapsedMs: now() - started, reason: `more than ${maxStates} states` };
-    }
-    const state = states[i]!;
-    if (isWon(room, state)) continue; // Winning is terminal.
-    for (const action of availableActions(room, state)) {
-      const result = apply(room, state, action);
-      if (!result.ok) {
-        // availableActions only lists actions apply accepts; anything else is a rules bug.
-        throw new Error(`rules disagree: availableActions offered an action apply rejected: ${JSON.stringify(action)} (${result.text})`);
-      }
-      successors[i]!.push(visit(result.state, i, action));
-    }
+    throw e;
   }
-
-  // Backward reachability from every goal state over reversed edges.
-  const predecessors: number[][] = states.map(() => []);
-  successors.forEach((list, from) => list.forEach((to) => predecessors[to]!.push(from)));
-  const canWin = new Array<boolean>(states.length).fill(false);
-  const queue = [...goals];
-  for (const g of goals) canWin[g] = true;
-  while (queue.length > 0) {
-    const i = queue.shift()!;
-    for (const p of predecessors[i]!) {
-      if (!canWin[p]) {
-        canWin[p] = true;
-        queue.push(p);
-      }
-    }
-  }
-
+  const statesExplored = graph.states.length;
   const elapsedMs = () => now() - started;
-  if (!canWin[0]) {
-    return { status: 'unsolvable', statesExplored: states.length, elapsedMs: elapsedMs() };
+
+  if (!graph.canWin[0]) {
+    return { status: 'unsolvable', statesExplored, elapsedMs: elapsedMs() };
   }
 
-  const pathTo = (i: number): Action[] => {
-    const actions: Action[] = [];
-    for (let cur = i; parent[cur] !== -1; cur = parent[cur]!) actions.push(parentAction[cur]!);
-    return actions.reverse();
-  };
-
+  // BFS discovers states in order of distance, so the first dead end in index
+  // order is the one with the shortest trace.
   let firstStuck = -1;
   let stuckCount = 0;
-  for (let i = 0; i < states.length; i++) {
-    if (!canWin[i]) {
+  for (let i = 0; i < statesExplored; i++) {
+    if (!graph.canWin[i]) {
       stuckCount++;
       if (firstStuck === -1) firstStuck = i;
     }
@@ -140,15 +81,26 @@ export function solve(room: RoomFile, from?: GameState, options: SolveOptions = 
   if (firstStuck !== -1) {
     return {
       status: 'softlock',
-      statesExplored: states.length,
+      statesExplored,
       elapsedMs: elapsedMs(),
-      trace: pathTo(firstStuck),
-      stuckState: states[firstStuck]!,
+      trace: pathTo(graph, firstStuck),
+      stuckState: graph.states[firstStuck]!,
       stuckStates: stuckCount,
     };
   }
+  return { status: 'ok', statesExplored, elapsedMs: elapsedMs(), shortestWin: pathTo(graph, graph.goals[0]!) };
+}
 
-  return { status: 'ok', statesExplored: states.length, elapsedMs: elapsedMs(), shortestWin: pathTo(goals[0]!) };
+/**
+ * The next move on a shortest path to the goal, or null if the room can no
+ * longer be won from this state. Used for in-game hints.
+ */
+export function nextStep(room: RoomFile, state: GameState): Action | null {
+  // Not solve(): that reports "softlock" whenever any dead end is reachable,
+  // which says nothing about whether *this* state can still win.
+  const graph = exploreGraph(room, state);
+  if (graph.goals.length === 0) return null;
+  return pathTo(graph, graph.goals[0]!)[0] ?? null;
 }
 
 function now(): number {

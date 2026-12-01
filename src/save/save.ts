@@ -11,6 +11,13 @@ export interface SaveFile {
   state: GameState;
   view: string;
   savedAt: string;
+  /** Presentation-only counters shown on the win screen. Never part of the rules state. */
+  stats?: SaveStats;
+}
+
+export interface SaveStats {
+  actions: number;
+  hints: number;
 }
 
 const STATUSES: ItemStatus[] = ['world', 'inventory', 'gone'];
@@ -44,12 +51,21 @@ export function decodeSave(text: string): SaveFile {
   for (const [id, status] of Object.entries(state.items as Record<string, unknown>)) {
     if (!STATUSES.includes(status as ItemStatus)) throw new Error(`save file item "${id}" has bad status ${JSON.stringify(status)}`);
   }
+  let stats: SaveStats | undefined;
+  if (s.stats !== undefined) {
+    const raw = s.stats as Record<string, unknown>;
+    if (typeof raw !== 'object' || raw === null || typeof raw.actions !== 'number' || typeof raw.hints !== 'number') {
+      throw new Error('save file stats must have numeric actions and hints');
+    }
+    stats = { actions: raw.actions, hints: raw.hints };
+  }
   return {
     version: 1,
     roomId: s.roomId,
     view: s.view,
     savedAt: s.savedAt,
     state: { flags: [...(state.flags as string[])].sort(), items: { ...(state.items as Record<string, ItemStatus>) } },
+    ...(stats ? { stats } : {}),
   };
 }
 

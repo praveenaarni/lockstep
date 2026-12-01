@@ -97,4 +97,15 @@ describe('save and reload', () => {
     clearSave(store, 'study');
     expect(readSave(store, 'study')).toBeNull();
   });
+
+  it('carries presentation stats through a save and rejects malformed ones', () => {
+    const room = rooms.find((r) => r.id === 'study')!.room;
+    const state = createInitialState(room);
+    const text = encodeSave({ version: 1, roomId: room.id, state, view: 'desk', savedAt: 'x', stats: { actions: 7, hints: 2 } });
+    expect(decodeSave(text).stats).toEqual({ actions: 7, hints: 2 });
+    expect(decodeSave(encodeSave({ version: 1, roomId: room.id, state, view: 'desk', savedAt: 'x' })).stats).toBeUndefined();
+    const bad = JSON.parse(text);
+    bad.stats = { actions: 'seven' };
+    expect(() => decodeSave(JSON.stringify(bad))).toThrow(/stats/);
+  });
 });

@@ -1,25 +1,31 @@
 /**
  * The point-and-click interface. All game logic goes through the shared rules
- * module: this file only decides what to draw and which Action to send.
+ * module: this file only decides what to draw and which Action to send. The
+ * solver is used in play for hints, for the dead-end guard, and for the state
+ * graph in the solver panel.
  */
 import {
   apply,
   availableActions,
   createInitialState,
+  describeAction,
   hasFlag,
   interactionId,
   inventory,
   isHotspotVisible,
   isWon,
+  stateKey,
+  validateRoom,
   type Action,
   type EnterInput,
   type GameState,
   type Hotspot,
   type RoomFile,
 } from '../rules';
-import { formatVerdict, solve } from '../solver';
-import { clearSave, readSave, writeSave, type KeyValueStore } from '../save';
-import { loadRoomEntries, type RoomEntry } from './rooms';
+import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../solver';
+import { canReachGoal } from '../harness';
+import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
+import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -29,10 +35,15 @@ const $ = <T extends HTMLElement>(id: string): T => {
 
 const el = {
   roomSelect: $<HTMLSelectElement>('room-select'),
+  hint: $<HTMLButtonElement>('btn-hint'),
+  guard: $<HTMLInputElement>('guard-toggle'),
+  load: $<HTMLButtonElement>('btn-load'),
+  roomFile: $<HTMLInputElement>('room-file'),
   save: $<HTMLButtonElement>('btn-save'),
   restart: $<HTMLButtonElement>('btn-restart'),
   solve: $<HTMLButtonElement>('btn-solve'),
   saveStatus: $('save-status'),
+  banner: $('banner'),
   viewPrev: $<HTMLButtonElement>('view-prev'),
   viewNext: $<HTMLButtonElement>('view-next'),
   viewName: $('view-name'),
@@ -45,6 +56,8 @@ const el = {
   popover: $('popover'),
   modal: $('modal'),
 };
+
+const GUARD_KEY = 'lockstep:guard';
 
 const storage: KeyValueStore = (() => {
   try {
@@ -60,7 +73,7 @@ const storage: KeyValueStore = (() => {
 
 interface LogEntry {
   text: string;
-  kind: 'ok' | 'reject' | 'info';
+  kind: 'ok' | 'reject' | 'info' | 'hint';
 }
 
 class Game {
@@ -68,13 +81,17 @@ class Game {
   state: GameState;
   view: string;
   selectedItem: string | null = null;
-  actions = 0;
+  stats: SaveStats = { actions: 0, hints: 0 };
   logEntries: LogEntry[] = [];
+  /** Shortest possible win from the start; shown as "par" on the win screen. */
+  par: number | null;
 
   constructor(room: RoomFile) {
     this.room = room;
     this.state = createInitialState(room);
     this.view = room.start.view;
+    const verdict = solve(room);
+    this.par = verdict.status === 'ok' ? verdict.shortestWin.length : null;
   }
 
   /** Resume from the browser save if there is one. Returns true if a save was loaded. */
@@ -84,6 +101,7 @@ class Game {
       if (!save) return false;
       this.state = save.state;
       this.view = this.room.views.some((v) => v.id === save.view) ? save.view : this.room.start.view;
+      if (save.stats) this.stats = { ...save.stats };
       return true;
     } catch (e) {
       console.warn('ignoring unreadable save', e);
@@ -93,14 +111,33 @@ class Game {
   }
 
   save(): void {
-    writeSave(storage, { version: 1, roomId: this.room.id, state: this.state, view: this.view, savedAt: new Date().toISOString() });
+    writeSave(storage, {
+      version: 1,
+      roomId: this.room.id,
+      state: this.state,
+      view: this.view,
+      savedAt: new Date().toISOString(),
+      stats: { ...this.stats },
+    });
+  }
+
+  /** True when no sequence of actions can win from the current state. */
+  isDeadEnd(): boolean {
+    return !isWon(this.room, this.state) && !canReachGoal(this.room, this.state);
+  }
+
+  /** Would this action turn a winnable position into a dead end? */
+  wouldDeadEnd(action: Action): boolean {
+    const result = apply(this.room, this.state, action);
+    if (!result.ok || result.won) return false;
+    return canReachGoal(this.room, this.state) && !canReachGoal(this.room, result.state);
   }
 
   perform(action: Action): boolean {
     const result = apply(this.room, this.state, action);
     if (result.ok) {
       this.state = result.state;
-      this.actions++;
+      this.stats.actions++;
       this.log(result.text, 'ok');
       this.save();
       setSaveStatus('Saved');
@@ -109,6 +146,21 @@ class Game {
       this.log(result.text, 'reject');
     }
     return result.ok;
+  }
+
+  hint(): void {
+    if (isWon(this.room, this.state)) {
+      this.log('You already escaped.', 'hint');
+      return;
+    }
+    const step = nextStep(this.room, this.state);
+    if (!step) {
+      this.log('No hint can help: the room can no longer be won from here. Restart, or run the solver to see why.', 'hint');
+      return;
+    }
+    this.stats.hints++;
+    this.save();
+    this.log(`Hint: ${describeAction(this.room, step)}.`, 'hint');
   }
 
   log(text: string, kind: LogEntry['kind']): void {
@@ -128,6 +180,10 @@ function setSaveStatus(text: string): void {
   }
 }
 
+function guardEnabled(): boolean {
+  return storage.getItem(GUARD_KEY) === '1';
+}
+
 // ---------------------------------------------------------------------------
 // Rendering
 
@@ -137,6 +193,28 @@ function render(): void {
   const viewIndex = views.findIndex((v) => v.id === game.view);
   el.viewName.textContent = views[viewIndex]?.name ?? game.view;
   document.title = `${room.title} · Lockstep`;
+  el.guard.checked = guardEnabled();
+
+  // Dead-end banner
+  const dead = game.isDeadEnd();
+  el.banner.hidden = !dead;
+  if (dead) {
+    el.banner.replaceChildren();
+    const strong = document.createElement('strong');
+    strong.textContent = 'Dead end.';
+    const text = document.createElement('span');
+    text.textContent = ' No sequence of actions can open the door from here. This room has a softlock, and you just found it.';
+    const why = document.createElement('button');
+    why.type = 'button';
+    why.textContent = 'Show me why';
+    why.addEventListener('click', showSolver);
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'accent';
+    again.textContent = 'Restart';
+    again.addEventListener('click', restart);
+    el.banner.append(strong, text, why, again);
+  }
 
   // Walls
   el.viewTabs.replaceChildren(
@@ -151,8 +229,8 @@ function render(): void {
   );
 
   // Scene
-  const dark = room.presentation?.darkUnlessFlag !== undefined && !hasFlag(state, room.presentation.darkUnlessFlag);
-  el.scene.classList.toggle('dark', dark);
+  const darkFlag = room.presentation?.darkUnlessFlag;
+  el.scene.classList.toggle('dark', darkFlag !== undefined && !hasFlag(state, darkFlag));
   el.scene.classList.toggle('won', isWon(room, state));
   const hotspots = room.hotspots.filter((h) => h.view === game.view && isHotspotVisible(state, h));
   el.scene.replaceChildren(
@@ -190,6 +268,7 @@ function render(): void {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `item${game.selectedItem === id ? ' selected' : ''}`;
+      b.dataset.item = id;
       b.title = item.description ?? item.name;
       b.innerHTML = `<span class="item-icon">${item.icon ?? '▪'}</span><span class="item-name">${escapeHtml(item.name)}</span>`;
       b.addEventListener('click', (ev) => {
@@ -209,7 +288,8 @@ function render(): void {
   }
 
   // Log
-  el.actionCount.textContent = `${game.actions} action${game.actions === 1 ? '' : 's'}`;
+  const n = game.stats.actions;
+  el.actionCount.textContent = `${n} action${n === 1 ? '' : 's'}${game.stats.hints ? `, ${game.stats.hints} hint${game.stats.hints === 1 ? '' : 's'}` : ''}`;
   el.log.replaceChildren(
     ...game.logEntries.map((entry) => {
       const li = document.createElement('li');
@@ -244,12 +324,48 @@ function stepView(delta: number): void {
 // ---------------------------------------------------------------------------
 // Interaction
 
+/** Run an action, asking first if the guard is on and the move would be fatal. */
+function attempt(action: Action): void {
+  if (guardEnabled() && game.wouldDeadEnd(action)) {
+    confirmDeadEnd(action);
+    return;
+  }
+  game.perform(action);
+  render();
+}
+
+function confirmDeadEnd(action: Action): void {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const h = document.createElement('h3');
+  h.textContent = 'This would trap you';
+  const p = document.createElement('p');
+  p.textContent = `If you ${describeAction(game.room, action).toLowerCase()}, no sequence of actions can win the room afterwards. The solver checked every one.`;
+  const row = document.createElement('div');
+  row.className = 'row';
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'accent';
+  back.textContent = 'Don’t do it';
+  back.addEventListener('click', closeModal);
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.textContent = 'Do it anyway';
+  go.addEventListener('click', () => {
+    closeModal();
+    game.perform(action);
+    render();
+  });
+  row.append(back, go);
+  card.append(h, p, row);
+  openModal(card);
+}
+
 function onHotspotClick(hotspot: Hotspot, anchor: HTMLElement): void {
   if (game.selectedItem) {
     const item = game.selectedItem;
     game.selectedItem = null;
-    game.perform({ type: 'use', hotspot: hotspot.id, item });
-    render();
+    attempt({ type: 'use', hotspot: hotspot.id, item });
     return;
   }
   openActionMenu(hotspot, anchor);
@@ -260,11 +376,11 @@ function openActionMenu(hotspot: Hotspot, anchor: HTMLElement): void {
   const available = availableActions(room, state);
   const buttons: Array<{ label: string; run: () => void }> = [];
 
-  buttons.push({ label: 'Look', run: () => game.perform({ type: 'inspect', hotspot: hotspot.id }) });
+  buttons.push({ label: 'Look', run: () => attempt({ type: 'inspect', hotspot: hotspot.id }) });
 
   for (const a of available) {
     if (a.type === 'take' && a.hotspot === hotspot.id) {
-      buttons.push({ label: `Take ${itemName(a.item).toLowerCase()}`, run: () => game.perform(a) });
+      buttons.push({ label: `Take ${itemName(a.item).toLowerCase()}`, run: () => attempt(a) });
     }
   }
 
@@ -282,7 +398,7 @@ function openActionMenu(hotspot: Hotspot, anchor: HTMLElement): void {
     const id = interactionId(x, index);
     if (seen.has(id)) return;
     seen.add(id);
-    buttons.push({ label: x.label, run: () => game.perform({ type: 'interact', hotspot: hotspot.id, interaction: id }) });
+    buttons.push({ label: x.label, run: () => attempt({ type: 'interact', hotspot: hotspot.id, interaction: id }) });
   });
 
   el.popover.replaceChildren(
@@ -294,7 +410,6 @@ function openActionMenu(hotspot: Hotspot, anchor: HTMLElement): void {
         ev.stopPropagation();
         closePopover();
         run();
-        render();
       });
       return b;
     }),
@@ -335,6 +450,7 @@ function closeModal(): void {
 function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
   const card = document.createElement('div');
   card.className = 'card';
+  card.dataset.enter = hotspot.id;
   const h = document.createElement('h3');
   h.textContent = hotspot.name;
   card.append(h);
@@ -348,7 +464,7 @@ function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
     if (input.kind === 'digits') {
       display.textContent = value.join('').padEnd(input.length, '·');
     } else {
-      display.textContent = value.length ? value.join(' › ') : 'Pick the books in order';
+      display.textContent = value.length ? value.join(' › ') : 'Pick them in order';
     }
   };
   refresh();
@@ -402,7 +518,7 @@ function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
     });
     const ok = document.createElement('button');
     ok.type = 'button';
-    ok.textContent = 'Set the books';
+    ok.textContent = 'Set them';
     ok.className = 'accent';
     ok.addEventListener('click', submit);
     row.append(reset, ok);
@@ -413,8 +529,7 @@ function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
     if (value.length === 0) return;
     const answer = value.join(input.kind === 'digits' ? '' : ',');
     closeModal();
-    game.perform({ type: 'enter', hotspot: hotspot.id, answer });
-    render();
+    attempt({ type: 'enter', hotspot: hotspot.id, answer });
   }
 
   openModal(card);
@@ -423,7 +538,25 @@ function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
 function showWin(g: Game): void {
   const card = document.createElement('div');
   card.className = 'card win';
-  card.innerHTML = `<h3>You escaped!</h3><p>${escapeHtml(g.room.title)} in ${g.actions} action${g.actions === 1 ? '' : 's'}.</p>`;
+  const h = document.createElement('h3');
+  h.textContent = 'You escaped!';
+  const p = document.createElement('p');
+  p.textContent = g.room.title;
+  const stats = document.createElement('div');
+  stats.className = 'stat-row';
+  const stat = (value: string, label: string) => {
+    const d = document.createElement('div');
+    d.className = 'stat';
+    const b = document.createElement('b');
+    b.textContent = value;
+    const s = document.createElement('span');
+    s.textContent = label;
+    d.append(b, s);
+    return d;
+  };
+  stats.append(stat(String(g.stats.actions), 'actions'));
+  if (g.par !== null) stats.append(stat(String(g.par), 'par (shortest possible)'));
+  stats.append(stat(String(g.stats.hints), 'hints'));
   const row = document.createElement('div');
   row.className = 'row';
   const again = document.createElement('button');
@@ -439,7 +572,7 @@ function showWin(g: Game): void {
   close.textContent = 'Look around';
   close.addEventListener('click', closeModal);
   row.append(again, close);
-  card.append(row);
+  card.append(h, p, stats, row);
   openModal(card);
 }
 
@@ -454,6 +587,10 @@ function showSolver(): void {
   const pre = document.createElement('pre');
   pre.textContent = 'Exploring every reachable state…';
   card.append(pre);
+
+  const graphBox = document.createElement('div');
+  graphBox.className = 'graph';
+  card.append(graphBox);
 
   const row = document.createElement('div');
   row.className = 'row';
@@ -478,12 +615,91 @@ function showSolver(): void {
       const verdict = solve(room, from);
       pre.textContent = formatVerdict(room, verdict);
       pre.className = verdict.status;
+      try {
+        const graph = exploreGraph(room, from);
+        const here = graph.keys.indexOf(stateKey(state));
+        graphBox.innerHTML = graphToSvg(room, graph, { current: here >= 0 ? here : undefined });
+      } catch {
+        graphBox.replaceChildren();
+      }
     }, 20);
   };
   fromStart.addEventListener('click', () => run());
   fromHere.addEventListener('click', () => run(state));
   openModal(card);
   run();
+}
+
+// ---------------------------------------------------------------------------
+// Loading rooms from a file
+
+function showRoomErrors(name: string, errors: string[]): void {
+  const card = document.createElement('div');
+  card.className = 'card solver';
+  const h = document.createElement('h3');
+  h.textContent = `${name} is not a valid room`;
+  const list = document.createElement('ul');
+  list.className = 'errors';
+  for (const e of errors) {
+    const li = document.createElement('li');
+    li.textContent = e;
+    list.append(li);
+  }
+  const row = document.createElement('div');
+  row.className = 'row';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'accent';
+  close.textContent = 'Close';
+  close.addEventListener('click', closeModal);
+  row.append(close);
+  card.append(h, list, row);
+  openModal(card);
+}
+
+function addCustomRoom(name: string, text: string): void {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    showRoomErrors(name, [`not valid JSON: ${(e as Error).message}`]);
+    return;
+  }
+  const result = validateRoom(data);
+  if (!result.ok) {
+    showRoomErrors(name, result.errors);
+    return;
+  }
+  const room = data as RoomFile;
+  const others = readCustomRooms(storage).filter((r) => r.id !== room.id);
+  writeCustomRooms(storage, [...others, room]);
+  entries = entries.filter((e) => !(e.group === 'Loaded from file' && e.room.id === room.id));
+  entries.push({ room, path: `custom:${room.id}`, group: 'Loaded from file' });
+  rebuildRoomPicker();
+  el.roomSelect.value = room.id;
+  clearSave(storage, room.id);
+  startRoom(room);
+  if (result.warnings.length) game.log(`Validator warnings: ${result.warnings.join(' · ')}`, 'info');
+  game.log(`Loaded ${room.title} from ${name}. ${room.hotspots.length} hotspots, ${room.items.length} items.`, 'info');
+  render();
+}
+
+function rebuildRoomPicker(): void {
+  el.roomSelect.replaceChildren();
+  const groups = new Map<string, HTMLOptGroupElement>();
+  for (const entry of entries) {
+    let group = groups.get(entry.group);
+    if (!group) {
+      group = document.createElement('optgroup');
+      group.label = entry.group;
+      groups.set(entry.group, group);
+      el.roomSelect.append(group);
+    }
+    const opt = document.createElement('option');
+    opt.value = entry.room.id;
+    opt.textContent = entry.room.title;
+    group.append(opt);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -508,24 +724,10 @@ function restart(): void {
 }
 
 function boot(): void {
-  const loaded = loadRoomEntries();
+  const loaded = loadRoomEntries(storage);
   entries = loaded.entries;
   for (const problem of loaded.problems) console.error('room file rejected:', problem);
-
-  const groups = new Map<string, HTMLOptGroupElement>();
-  for (const entry of entries) {
-    let group = groups.get(entry.group);
-    if (!group) {
-      group = document.createElement('optgroup');
-      group.label = entry.group;
-      groups.set(entry.group, group);
-      el.roomSelect.append(group);
-    }
-    const opt = document.createElement('option');
-    opt.value = entry.room.id;
-    opt.textContent = entry.room.title;
-    group.append(opt);
-  }
+  rebuildRoomPicker();
 
   const requested = new URLSearchParams(location.search).get('room');
   const initial = entries.find((e) => e.room.id === requested) ?? entries.find((e) => e.room.id === 'study') ?? entries[0];
@@ -543,6 +745,22 @@ function boot(): void {
     url.searchParams.set('room', entry.room.id);
     history.replaceState(null, '', url);
     startRoom(entry.room);
+  });
+  el.hint.addEventListener('click', () => {
+    game.hint();
+    render();
+  });
+  el.guard.addEventListener('change', () => {
+    storage.setItem(GUARD_KEY, el.guard.checked ? '1' : '0');
+    game.log(el.guard.checked ? 'Dead-end warnings on: the solver checks every move before it happens.' : 'Dead-end warnings off.', 'info');
+    render();
+  });
+  el.load.addEventListener('click', () => el.roomFile.click());
+  el.roomFile.addEventListener('change', () => {
+    const file = el.roomFile.files?.[0];
+    if (!file) return;
+    file.text().then((text) => addCustomRoom(file.name, text));
+    el.roomFile.value = '';
   });
   el.save.addEventListener('click', () => {
     game.save();
@@ -570,3 +788,39 @@ function boot(): void {
 }
 
 boot();
+
+/**
+ * Test hook. The DOM test in test/ui.test.ts drives the real interface and
+ * uses this to read and set the game state between clicks. Not part of the
+ * game.
+ */
+declare global {
+  interface Window {
+    lockstep: {
+      getRoom(): RoomFile;
+      getState(): GameState;
+      setState(state: GameState): void;
+      startRoom(id: string): void;
+      addRoomText(name: string, text: string): void;
+    };
+  }
+}
+window.lockstep = {
+  getRoom: () => game.room,
+  getState: () => game.state,
+  setState: (state) => {
+    game.state = state;
+    game.selectedItem = null;
+    closePopover();
+    closeModal();
+    render();
+  },
+  startRoom: (id) => {
+    const entry = entries.find((e) => e.room.id === id);
+    if (!entry) throw new Error(`no room ${id}`);
+    clearSave(storage, id);
+    el.roomSelect.value = id;
+    startRoom(entry.room);
+  },
+  addRoomText: addCustomRoom,
+};

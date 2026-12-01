@@ -37,6 +37,9 @@ Utility corner: use the key on the **left** cabinet, take the gold token. (Use
 it on the right cabinet too if you like: the key stays with you.) Door wall:
 **Insert the tokens**. Done.
 
+Stuck at any point? Press **Hint**: it is the solver's next move on a shortest
+path, and it counts against you on the win screen next to **par**.
+
 ## 2. Catch the planted softlock (about 3 minutes)
 
 Switch the room picker to **The Locked Study (broken: key is consumed)**. The
@@ -46,8 +49,21 @@ Click **Run solver**. In a few milliseconds it reports a softlock and prints the
 shortest path to it, ending with "Use Small key on Right cabinet", and the
 stuck state: the key is gone and the gold token is still in the world.
 
+Under the text is the state graph: 96 dots, time running left to right, the
+20 red ones are the dead ends, all of them downstream of the key.
+
+Now play it: in the broken copy, follow the trace to the hidden drawer, take
+the key, and use it on the **right** cabinet. The red **Dead end** banner
+appears at once. Restart, tick **Warn before dead ends**, do it again: this
+time the game stops you with "This would trap you" and offers to do it anyway.
+
 Switch back to **The Locked Study** and run the solver again: "OK: every
-reachable state can still win", with the shortest winning sequence.
+reachable state can still win", with the shortest winning sequence and a graph
+with no red.
+
+Optionally, **Load room…** with `rooms/workshop.json` to show a second room
+that needed no code, or with a deliberately broken file to show the validator
+listing every problem by path.
 
 Optionally, from a terminal:
 

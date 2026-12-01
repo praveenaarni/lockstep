@@ -14,10 +14,12 @@
     "solve": "tsx src/cli/solve.ts",
     "validate": "tsx src/cli/validate.ts",
     "suite": "tsx src/cli/suite.ts",
-    "bench": "tsx src/cli/bench.ts"
+    "bench": "tsx src/cli/bench.ts",
+    "graph": "tsx src/cli/graph.ts"
   },
   "devDependencies": {
     "@types/node": "22.15.21",
+    "happy-dom": "21.0.4",
     "tsx": "4.19.4",
     "typescript": "5.8.3",
     "vite": "6.4.6",
