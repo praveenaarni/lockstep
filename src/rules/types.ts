@@ -64,9 +64,14 @@ export interface Box {
   h: number;
 }
 
+/** How the interface draws the object behind a hotspot's icon. Presentation only. */
+export type Surface = 'none' | 'frame' | 'shelf' | 'cabinet' | 'door' | 'panel' | 'floor' | 'table';
+
 export interface Hotspot {
   id: string;
   name: string;
+  /** Drawn object behind the icon. Presentation only; defaults to "none". */
+  surface?: Surface;
   /** Which wall of the room the hotspot is drawn on. Presentation only. */
   view: string;
   /** Position in percent of the scene. Presentation only. */
@@ -114,6 +119,8 @@ export interface RoomFile {
   presentation?: {
     /** Dim the scene until this flag is set. */
     darkUnlessFlag?: string;
+    /** Colors for the drawn walls and floor. Presentation only. */
+    palette?: { wall?: string; floor?: string; trim?: string; accent?: string };
   };
 }
 

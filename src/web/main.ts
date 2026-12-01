@@ -26,6 +26,7 @@ import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../sol
 import { canReachGoal } from '../harness';
 import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
 import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
+import { Dust, Sfx, flickerOff, flyTo, makeDraggable, pulse, setupFlashlight, setupParallax, shake, slideIn, swingOpen } from './fx';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -42,12 +43,17 @@ const el = {
   save: $<HTMLButtonElement>('btn-save'),
   restart: $<HTMLButtonElement>('btn-restart'),
   solve: $<HTMLButtonElement>('btn-solve'),
+  sound: $<HTMLButtonElement>('btn-sound'),
   saveStatus: $('save-status'),
   banner: $('banner'),
   viewPrev: $<HTMLButtonElement>('view-prev'),
   viewNext: $<HTMLButtonElement>('view-next'),
   viewName: $('view-name'),
   scene: $('scene'),
+  sceneBg: $('scene-bg'),
+  objects: $('scene-objects'),
+  dark: $('scene-dark'),
+  dust: $<HTMLCanvasElement>('scene-dust'),
   viewTabs: $('view-tabs'),
   inventory: $('inventory'),
   inventoryHint: $('inventory-hint'),
@@ -70,6 +76,10 @@ const storage: KeyValueStore = (() => {
     return { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v), removeItem: (k) => void memory.delete(k) };
   }
 })();
+
+const sfx = new Sfx(storage);
+const dust = new Dust(el.dust);
+let wasDark: boolean | null = null;
 
 interface LogEntry {
   text: string;
@@ -223,28 +233,38 @@ function render(): void {
       b.type = 'button';
       b.textContent = v.name;
       b.className = v.id === game.view ? 'active' : '';
-      b.addEventListener('click', () => switchView(v.id));
+      b.addEventListener('click', () => switchView(v.id, views.indexOf(v) >= viewIndex ? 1 : -1));
       return b;
     }),
   );
 
-  // Scene
+  // Scene: palette, lighting, then the objects on this wall
+  const pal = room.presentation?.palette ?? {};
+  el.scene.style.setProperty('--wall', pal.wall ?? '#4a3523');
+  el.scene.style.setProperty('--floor', pal.floor ?? '#2a1d12');
+  el.scene.style.setProperty('--trim', pal.trim ?? '#6b4e31');
+  el.scene.style.setProperty('--room-accent', pal.accent ?? '#e0a458');
   const darkFlag = room.presentation?.darkUnlessFlag;
-  el.scene.classList.toggle('dark', darkFlag !== undefined && !hasFlag(state, darkFlag));
+  const dark = darkFlag !== undefined && !hasFlag(state, darkFlag);
+  if (wasDark === true && !dark) flickerOff(el.dark);
+  wasDark = dark;
+  el.scene.classList.toggle('dark', dark);
   el.scene.classList.toggle('won', isWon(room, state));
+  if (dark || document.hidden) dust.stop();
+  else dust.start();
   const hotspots = room.hotspots.filter((h) => h.view === game.view && isHotspotVisible(state, h));
-  el.scene.replaceChildren(
+  el.objects.replaceChildren(
     ...hotspots.map((h) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'hotspot';
+      b.className = `hotspot surface-${h.surface ?? 'none'}`;
       b.style.left = `${h.box.x}%`;
       b.style.top = `${h.box.y}%`;
       b.style.width = `${h.box.w}%`;
       b.style.height = `${h.box.h}%`;
       b.dataset.id = h.id;
       b.setAttribute('aria-label', h.name);
-      b.innerHTML = `<span class="hotspot-icon">${h.icon ?? '◻'}</span><span class="hotspot-name">${escapeHtml(h.name)}</span>`;
+      b.innerHTML = `<span class="hotspot-body"><span class="hotspot-icon">${h.icon ?? '◻'}</span></span><span class="hotspot-name">${escapeHtml(h.name)}</span>`;
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
         onHotspotClick(h, b);
@@ -256,8 +276,9 @@ function render(): void {
     const p = document.createElement('p');
     p.className = 'scene-empty';
     p.textContent = 'Nothing to see on this wall.';
-    el.scene.append(p);
+    el.objects.append(p);
   }
+  el.scene.classList.toggle('holding', game.selectedItem !== null);
 
   // Inventory
   const items = inventory(state);
@@ -273,9 +294,16 @@ function render(): void {
       b.innerHTML = `<span class="item-icon">${item.icon ?? '▪'}</span><span class="item-name">${escapeHtml(item.name)}</span>`;
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
+        if (b.dataset.dragging) return;
+        sfx.click();
         game.selectedItem = game.selectedItem === id ? null : id;
         closePopover();
         render();
+      });
+      makeDraggable(b, item.icon ?? '▪', (hotspotId) => {
+        game.selectedItem = null;
+        const anchor = document.querySelector<HTMLElement>(`.hotspot[data-id="${hotspotId}"]`);
+        attempt({ type: 'use', hotspot: hotspotId, item: id }, anchor ?? undefined);
       });
       return b;
     }),
@@ -308,33 +336,71 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-function switchView(id: string): void {
+function switchView(id: string, direction: 1 | -1 = 1): void {
+  if (id === game.view) return;
   game.view = id;
   closePopover();
   game.save();
   render();
+  slideIn(el.objects, direction);
 }
 
 function stepView(delta: number): void {
   const views = game.room.views;
   const i = views.findIndex((v) => v.id === game.view);
-  switchView(views[(i + delta + views.length) % views.length]!.id);
+  switchView(views[(i + delta + views.length) % views.length]!.id, delta > 0 ? 1 : -1);
 }
 
 // ---------------------------------------------------------------------------
 // Interaction
 
 /** Run an action, asking first if the guard is on and the move would be fatal. */
-function attempt(action: Action): void {
+function attempt(action: Action, anchor?: HTMLElement): void {
   if (guardEnabled() && game.wouldDeadEnd(action)) {
-    confirmDeadEnd(action);
+    sfx.trap();
+    confirmDeadEnd(action, anchor);
     return;
   }
-  game.perform(action);
+  const from = anchor?.getBoundingClientRect();
+  const wasWon = isWon(game.room, game.state);
+  const ok = game.perform(action);
+  feedback(action, ok, anchor, from);
   render();
+  if (!wasWon && isWon(game.room, game.state)) {
+    const door = document.querySelector<HTMLElement>(`.hotspot[data-id="${action.hotspot}"]`);
+    if (door) swingOpen(door);
+    sfx.win();
+  }
 }
 
-function confirmDeadEnd(action: Action): void {
+/** Motion and sound for the outcome of an action. Purely cosmetic. */
+function feedback(action: Action, ok: boolean, anchor: HTMLElement | undefined, from: DOMRect | undefined): void {
+  if (!ok) {
+    if (anchor) shake(anchor);
+    sfx.reject();
+    return;
+  }
+  switch (action.type) {
+    case 'take':
+      if (from) flyTo(from, game.room.items.find((i) => i.id === action.item)?.icon ?? '▪', el.inventory);
+      sfx.take();
+      break;
+    case 'enter':
+      if (anchor) pulse(anchor);
+      sfx.unlock();
+      break;
+    case 'use':
+    case 'interact':
+      if (anchor) pulse(anchor);
+      sfx.success();
+      break;
+    case 'inspect':
+      sfx.click();
+      break;
+  }
+}
+
+function confirmDeadEnd(action: Action, anchor?: HTMLElement): void {
   const card = document.createElement('div');
   card.className = 'card';
   const h = document.createElement('h3');
@@ -353,7 +419,9 @@ function confirmDeadEnd(action: Action): void {
   go.textContent = 'Do it anyway';
   go.addEventListener('click', () => {
     closeModal();
-    game.perform(action);
+    const from = anchor?.getBoundingClientRect();
+    const ok = game.perform(action);
+    feedback(action, ok, anchor, from);
     render();
   });
   row.append(back, go);
@@ -365,9 +433,10 @@ function onHotspotClick(hotspot: Hotspot, anchor: HTMLElement): void {
   if (game.selectedItem) {
     const item = game.selectedItem;
     game.selectedItem = null;
-    attempt({ type: 'use', hotspot: hotspot.id, item });
+    attempt({ type: 'use', hotspot: hotspot.id, item }, anchor);
     return;
   }
+  sfx.click();
   openActionMenu(hotspot, anchor);
 }
 
@@ -376,11 +445,11 @@ function openActionMenu(hotspot: Hotspot, anchor: HTMLElement): void {
   const available = availableActions(room, state);
   const buttons: Array<{ label: string; run: () => void }> = [];
 
-  buttons.push({ label: 'Look', run: () => attempt({ type: 'inspect', hotspot: hotspot.id }) });
+  buttons.push({ label: 'Look', run: () => attempt({ type: 'inspect', hotspot: hotspot.id }, anchor) });
 
   for (const a of available) {
     if (a.type === 'take' && a.hotspot === hotspot.id) {
-      buttons.push({ label: `Take ${itemName(a.item).toLowerCase()}`, run: () => attempt(a) });
+      buttons.push({ label: `Take ${itemName(a.item).toLowerCase()}`, run: () => attempt(a, anchor) });
     }
   }
 
@@ -398,7 +467,7 @@ function openActionMenu(hotspot: Hotspot, anchor: HTMLElement): void {
     const id = interactionId(x, index);
     if (seen.has(id)) return;
     seen.add(id);
-    buttons.push({ label: x.label, run: () => attempt({ type: 'interact', hotspot: hotspot.id, interaction: id }) });
+    buttons.push({ label: x.label, run: () => attempt({ type: 'interact', hotspot: hotspot.id, interaction: id }, anchor) });
   });
 
   el.popover.replaceChildren(
@@ -478,6 +547,7 @@ function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
       b.textContent = d;
       if (d === '✓') b.className = 'accent';
       b.addEventListener('click', () => {
+        sfx.click();
         if (d === '⌫') value.pop();
         else if (d === '✓') submit();
         else if (value.length < input.length) value.push(d);
@@ -529,7 +599,8 @@ function openEnterModal(hotspot: Hotspot, input: EnterInput): void {
     if (value.length === 0) return;
     const answer = value.join(input.kind === 'digits' ? '' : ',');
     closeModal();
-    attempt({ type: 'enter', hotspot: hotspot.id, answer });
+    const anchor = document.querySelector<HTMLElement>(`.hotspot[data-id="${hotspot.id}"]`) ?? undefined;
+    attempt({ type: 'enter', hotspot: hotspot.id, answer }, anchor);
   }
 
   openModal(card);
@@ -748,8 +819,21 @@ function boot(): void {
   });
   el.hint.addEventListener('click', () => {
     game.hint();
+    sfx.hint();
     render();
   });
+  el.sound.textContent = sfx.enabled ? '🔊' : '🔇';
+  el.sound.addEventListener('click', () => {
+    el.sound.textContent = sfx.toggle() ? '🔊' : '🔇';
+    sfx.click();
+  });
+  setupParallax(el.scene, [
+    { el: el.sceneBg, depth: 0.35 },
+    { el: el.objects, depth: 1 },
+  ]);
+  setupFlashlight(el.scene, el.dark);
+  window.addEventListener('resize', () => dust.resize());
+  document.addEventListener('visibilitychange', () => (document.hidden ? dust.stop() : render()));
   el.guard.addEventListener('change', () => {
     storage.setItem(GUARD_KEY, el.guard.checked ? '1' : '0');
     game.log(el.guard.checked ? 'Dead-end warnings on: the solver checks every move before it happens.' : 'Dead-end warnings off.', 'info');

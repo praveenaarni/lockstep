@@ -11,6 +11,7 @@ export interface ValidationResult {
 }
 
 const KINDS = new Set(['inspect', 'take', 'use', 'enter', 'interact']);
+const SURFACES = new Set(['none', 'frame', 'shelf', 'cabinet', 'door', 'panel', 'floor', 'table']);
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -136,9 +137,21 @@ export function validateRoom(input: unknown): ValidationResult {
 
   if (room.presentation !== undefined) {
     if (!isRecord(room.presentation)) err('presentation', 'expected an object');
-    else if (room.presentation.darkUnlessFlag !== undefined) {
-      const f = room.presentation.darkUnlessFlag;
-      if (typeof f !== 'string' || !flagIds.has(f)) err('presentation.darkUnlessFlag', `unknown flag ${JSON.stringify(f)}`);
+    else {
+      if (room.presentation.darkUnlessFlag !== undefined) {
+        const f = room.presentation.darkUnlessFlag;
+        if (typeof f !== 'string' || !flagIds.has(f)) err('presentation.darkUnlessFlag', `unknown flag ${JSON.stringify(f)}`);
+      }
+      if (room.presentation.palette !== undefined) {
+        const pal = room.presentation.palette;
+        if (!isRecord(pal)) err('presentation.palette', 'expected an object of CSS colors');
+        else {
+          for (const [k, val] of Object.entries(pal)) {
+            if (!['wall', 'floor', 'trim', 'accent'].includes(k)) err(`presentation.palette.${k}`, 'unknown palette field');
+            else if (typeof val !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(val)) err(`presentation.palette.${k}`, `expected a hex color like "#4a3523", got ${JSON.stringify(val)}`);
+          }
+        }
+      }
     }
   }
 
@@ -173,6 +186,9 @@ export function validateRoom(input: unknown): ValidationResult {
         }
       }
       if (hotspot.icon !== undefined && typeof hotspot.icon !== 'string') err(`${path}.icon`, 'expected a string');
+      if (hotspot.surface !== undefined && !SURFACES.has(hotspot.surface as string)) {
+        err(`${path}.surface`, `expected one of ${[...SURFACES].join(', ')}, got ${JSON.stringify(hotspot.surface)}`);
+      }
       if (hotspot.description !== undefined && typeof hotspot.description !== 'string') {
         err(`${path}.description`, 'expected a string');
       }

@@ -14,7 +14,10 @@ reference; this page explains how to think about them.
   "intro": "Shown in the log when a new game starts.",
   "credits": "Optional credit line for reused art or text.",
   "start": { "view": "desk" },
-  "presentation": { "darkUnlessFlag": "lights_on" },   // optional: dim the scene until a flag is set
+  "presentation": {
+    "darkUnlessFlag": "lights_on",                      // optional: torch-beam darkness until a flag is set
+    "palette": { "wall": "#4a3523", "floor": "#2a1d12", "trim": "#6b4e31", "accent": "#e0a458" }  // optional hex colors
+  },
   "views": [ { "id": "desk", "name": "Desk wall" } ],
   "items": [ { "id": "fuse", "name": "Fuse", "icon": "🔌", "description": "..." } ],
   "flags": [ "lights_on", { "id": "escaped", "description": "..." } ],
@@ -42,6 +45,7 @@ A hotspot is something the player can click on.
   "view": "utility",
   "box": { "x": 8, "y": 14, "w": 22, "h": 30 },   // percent of the scene
   "icon": "⚡",
+  "surface": "panel",                             // optional drawing behind the icon: frame, shelf, cabinet, door, panel, floor, table
   "visible": { "flags": ["drawer_open"] },        // optional: hidden (and unusable) until this holds
   "description": "Fallback text for Look when no inspect matches.",
   "interactions": [ ... ]

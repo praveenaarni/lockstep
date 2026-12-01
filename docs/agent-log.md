@@ -23,6 +23,8 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "add more unique features to the game ... update the write up based on what you build out". The agent added solver-powered hints, the dead-end banner and guard, par on the win screen, saved stats, loading room files through the validator, the state-graph drawing (in the solver panel and as `npm run graph`), a second room (The Shuttered Workshop), and a DOM test that drives the real interface against the engine. Two bugs found while doing it are recorded below. | Claude Code (Claude Fable 5.1) | the feature commit after f6f29ce |
 
+| 2026-12-01 | Praveena | "make the game more realistic, add more realistic game UI and physics". The agent added per-room palettes and drawn scene layers, hotspot surfaces, a pointer-following torch in the dark, parallax, dust particles in a wind field, wall-slide, pickup-arc, shake, pulse and door-swing animations, drag-and-drop of items, and synthesized sound. Rules and solver untouched; all 78 tests still pass. | Claude Code (Claude Fable 5.1) | the "drawn scenes" commit |
+
 ## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
 
 - **Symptom.** In the broken study, pressing Hint on move one said the room

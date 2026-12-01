@@ -8,7 +8,13 @@
     "view": "desk"
   },
   "presentation": {
-    "darkUnlessFlag": "lights_on"
+    "darkUnlessFlag": "lights_on",
+    "palette": {
+      "wall": "#4a3523",
+      "floor": "#2a1d12",
+      "trim": "#6b4e31",
+      "accent": "#e0a458"
+    }
   },
   "views": [
     {
@@ -143,7 +149,8 @@
             ]
           }
         }
-      ]
+      ],
+      "surface": "table"
     },
     {
       "id": "desk_scratches",
@@ -180,7 +187,8 @@
           "kind": "inspect",
           "text": "Letters scratched into the wood: WKH IXVH LV EHKLQG WKH FORFN. Gibberish, unless you had some kind of key."
         }
-      ]
+      ],
+      "surface": "table"
     },
     {
       "id": "keypad_box",
@@ -229,7 +237,8 @@
           "kind": "inspect",
           "text": "A steel lockbox with a four-digit keypad."
         }
-      ]
+      ],
+      "surface": "table"
     },
     {
       "id": "clock",
@@ -257,7 +266,8 @@
           "kind": "inspect",
           "text": "An old wall clock, stopped at 3:15."
         }
-      ]
+      ],
+      "surface": "frame"
     },
     {
       "id": "top_shelf",
@@ -280,7 +290,8 @@
           "kind": "inspect",
           "text": "A shelf of dusty, unreadable volumes."
         }
-      ]
+      ],
+      "surface": "shelf"
     },
     {
       "id": "painting",
@@ -312,7 +323,8 @@
           "kind": "inspect",
           "text": "A painting, but in this gloom you can only make out that there are some shapes on a table."
         }
-      ]
+      ],
+      "surface": "frame"
     },
     {
       "id": "bookshelf",
@@ -353,7 +365,8 @@
           "kind": "inspect",
           "text": "Four loose books with colored spines: red, blue, green, yellow. They look as if they were meant to be rearranged."
         }
-      ]
+      ],
+      "surface": "shelf"
     },
     {
       "id": "hidden_drawer",
@@ -386,7 +399,8 @@
           "kind": "inspect",
           "text": "A shallow drawer lined with green felt."
         }
-      ]
+      ],
+      "surface": "panel"
     },
     {
       "id": "fuse_box",
@@ -441,7 +455,8 @@
           "kind": "inspect",
           "text": "A grey fuse box. One of the slots is empty."
         }
-      ]
+      ],
+      "surface": "panel"
     },
     {
       "id": "cabinet_a",
@@ -489,7 +504,8 @@
           "kind": "inspect",
           "text": "A locked metal cabinet with an A stencilled on the door."
         }
-      ]
+      ],
+      "surface": "cabinet"
     },
     {
       "id": "cabinet_b",
@@ -537,7 +553,8 @@
           "kind": "inspect",
           "text": "A locked metal cabinet with a B stencilled on the door."
         }
-      ]
+      ],
+      "surface": "cabinet"
     },
     {
       "id": "rug",
@@ -560,7 +577,8 @@
             ]
           }
         }
-      ]
+      ],
+      "surface": "floor"
     },
     {
       "id": "door_sign",
@@ -578,7 +596,8 @@
           "kind": "inspect",
           "text": "An engraved plaque: THREE TOKENS OPEN THE WAY."
         }
-      ]
+      ],
+      "surface": "frame"
     },
     {
       "id": "exit_door",
@@ -620,7 +639,8 @@
           "kind": "inspect",
           "text": "A heavy oak door with three round slots set into a brass plate."
         }
-      ]
+      ],
+      "surface": "door"
     }
   ]
 }

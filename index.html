@@ -25,6 +25,7 @@
         <input id="room-file" type="file" accept=".json,application/json" hidden />
         <button id="btn-save" type="button" title="Save progress to this browser">Save</button>
         <button id="btn-restart" type="button" title="Start this room over">Restart</button>
+        <button id="btn-sound" type="button" class="icon-btn" title="Sound on or off" aria-label="Toggle sound">🔊</button>
         <button id="btn-solve" type="button" class="accent" title="Check this room for softlocks">Run solver</button>
         <span id="save-status" class="save-status" aria-live="polite"></span>
       </div>
@@ -39,7 +40,20 @@
           <h2 id="view-name" class="view-name">Room</h2>
           <button id="view-next" type="button" aria-label="Next wall">›</button>
         </div>
-        <div id="scene" class="scene" aria-label="Room scene"></div>
+        <div id="scene" class="scene" aria-label="Room scene">
+          <div id="scene-bg" class="scene-bg" aria-hidden="true">
+            <div class="ceiling"></div>
+            <div class="wall"></div>
+            <div class="dado"></div>
+            <div class="skirting"></div>
+            <div class="floor"></div>
+            <div class="light-pool"></div>
+            <div class="vignette"></div>
+          </div>
+          <div id="scene-objects" class="scene-objects"></div>
+          <canvas id="scene-dust" class="scene-dust" aria-hidden="true"></canvas>
+          <div id="scene-dark" class="scene-dark" aria-hidden="true"></div>
+        </div>
         <nav id="view-tabs" class="view-tabs" aria-label="Walls"></nav>
       </section>
 

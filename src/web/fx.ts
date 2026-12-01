@@ -1,0 +1,275 @@
+/**
+ * Presentation effects: motion, lighting, parallax, dust, sound, drag and drop.
+ * Nothing here touches game state. Every effect degrades to a no-op where the
+ * browser (or the test DOM) lacks the API.
+ */
+import type { KeyValueStore } from '../save';
+
+const canAnimate = (el: Element): el is HTMLElement & { animate: Element['animate'] } => typeof (el as HTMLElement).animate === 'function';
+const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function shake(el: Element): void {
+  if (!canAnimate(el) || reduceMotion()) return;
+  el.animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px) rotate(-1deg)' }, { transform: 'translateX(6px) rotate(1deg)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }],
+    { duration: 360, easing: 'ease-out' },
+  );
+}
+
+export function pulse(el: Element): void {
+  if (!canAnimate(el) || reduceMotion()) return;
+  el.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.06)', filter: 'brightness(1.35)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], {
+    duration: 420,
+    easing: 'cubic-bezier(.2,.9,.3,1.2)',
+  });
+}
+
+/** A door or shutter swinging open: perspective rotation around its hinge. */
+export function swingOpen(el: Element): void {
+  if (!canAnimate(el) || reduceMotion()) return;
+  (el as HTMLElement).style.transformOrigin = 'left center';
+  el.animate([{ transform: 'perspective(600px) rotateY(0deg)' }, { transform: 'perspective(600px) rotateY(-70deg)', filter: 'brightness(1.6)' }], {
+    duration: 900,
+    easing: 'cubic-bezier(.4,0,.2,1)',
+    fill: 'forwards',
+  });
+}
+
+/** Lights coming on: the dark overlay stutters, then fades. */
+export function flickerOff(overlay: Element): void {
+  if (!canAnimate(overlay) || reduceMotion()) return;
+  overlay.animate([{ opacity: 1 }, { opacity: 0.2, offset: 0.15 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0.1, offset: 0.4 }, { opacity: 0.7, offset: 0.5 }, { opacity: 0 }], {
+    duration: 900,
+    easing: 'steps(12)',
+  });
+}
+
+/** An item arcing from where it was picked up into the inventory panel. */
+export function flyTo(from: DOMRect, icon: string, target: Element): void {
+  if (reduceMotion() || typeof document === 'undefined') return;
+  const ghost = document.createElement('div');
+  ghost.className = 'fly-ghost';
+  ghost.textContent = icon;
+  document.body.append(ghost);
+  if (typeof ghost.animate !== 'function') {
+    ghost.remove();
+    return;
+  }
+  const to = target.getBoundingClientRect();
+  const sx = from.left + from.width / 2 + window.scrollX;
+  const sy = from.top + from.height / 2 + window.scrollY;
+  const tx = to.left + Math.min(to.width / 2, 60) + window.scrollX;
+  const ty = to.top + 30 + window.scrollY;
+  ghost.style.left = `${sx}px`;
+  ghost.style.top = `${sy}px`;
+  const dx = tx - sx;
+  const dy = ty - sy;
+  // Lob: up first, then down into the panel.
+  ghost
+    .animate(
+      [
+        { transform: 'translate(-50%,-50%) scale(1.4)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.45 - 90}px)) scale(1.1)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.6)`, opacity: 0.2 },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.3,.7,.4,1)' },
+    )
+    .finished.then(() => ghost.remove(), () => ghost.remove());
+}
+
+/** The objects layer sliding in when the player turns to another wall. */
+export function slideIn(layer: Element, direction: 1 | -1): void {
+  if (!canAnimate(layer) || reduceMotion()) return;
+  layer.animate([{ transform: `translateX(${direction * 48}px)`, opacity: 0.2 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+/** Layers move with the pointer at different speeds, which reads as depth. */
+export function setupParallax(scene: HTMLElement, layers: Array<{ el: HTMLElement; depth: number }>): void {
+  if (reduceMotion()) return;
+  let raf = 0;
+  let dx = 0;
+  let dy = 0;
+  const apply = () => {
+    raf = 0;
+    for (const { el, depth } of layers) el.style.transform = `translate(${(dx * 10 * depth).toFixed(1)}px, ${(dy * 6 * depth).toFixed(1)}px)`;
+  };
+  scene.addEventListener('pointermove', (ev) => {
+    const r = scene.getBoundingClientRect();
+    if (!r.width) return;
+    dx = (ev.clientX - r.left) / r.width - 0.5;
+    dy = (ev.clientY - r.top) / r.height - 0.5;
+    if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(apply);
+  });
+  scene.addEventListener('pointerleave', () => {
+    dx = 0;
+    dy = 0;
+    apply();
+  });
+}
+
+/** In the dark, a torch beam follows the pointer. */
+export function setupFlashlight(scene: HTMLElement, overlay: HTMLElement): void {
+  let x = 50;
+  let y = 50;
+  const paint = () => {
+    overlay.style.background = `radial-gradient(circle 150px at ${x}% ${y}%, rgba(0,0,0,0) 0, rgba(5,3,1,0.35) 55%, rgba(5,3,1,0.94) 100%)`;
+  };
+  paint();
+  scene.addEventListener('pointermove', (ev) => {
+    const r = scene.getBoundingClientRect();
+    if (!r.width) return;
+    x = ((ev.clientX - r.left) / r.width) * 100;
+    y = ((ev.clientY - r.top) / r.height) * 100;
+    paint();
+  });
+}
+
+/** Dust motes drifting in a slow, swirling draught. Only runs while the room is lit and visible. */
+export class Dust {
+  private raf = 0;
+  private particles: Array<{ x: number; y: number; vx: number; vy: number; r: number; a: number }> = [];
+  private last = 0;
+  constructor(private canvas: HTMLCanvasElement) {}
+
+  start(): void {
+    if (this.raf || typeof requestAnimationFrame !== 'function' || reduceMotion()) return;
+    const ctx = this.canvas.getContext?.('2d');
+    if (!ctx) return;
+    this.resize();
+    if (this.particles.length === 0) {
+      for (let i = 0; i < 70; i++) this.particles.push(this.spawn(true));
+    }
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016);
+      this.last = t;
+      const { width: w, height: h } = this.canvas;
+      ctx.clearRect(0, 0, w, h);
+      for (const p of this.particles) {
+        // A gentle wind field that varies with height and time, plus a hint of gravity.
+        const wind = Math.sin(t / 2600 + p.y / 90) * 9;
+        p.vx += (wind - p.vx) * dt * 0.6;
+        p.vy += (3 - p.vy) * dt * 0.4;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.y > h + 4 || p.x < -4 || p.x > w + 4) Object.assign(p, this.spawn(false));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 236, 200, ${p.a})`;
+        ctx.fill();
+      }
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+
+  stop(): void {
+    if (this.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.canvas.getContext?.('2d')?.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  resize(): void {
+    const r = this.canvas.getBoundingClientRect();
+    this.canvas.width = Math.max(1, Math.round(r.width));
+    this.canvas.height = Math.max(1, Math.round(r.height));
+  }
+
+  private spawn(anywhere: boolean) {
+    const { width: w, height: h } = this.canvas;
+    return { x: Math.random() * w, y: anywhere ? Math.random() * h : -2, vx: 0, vy: 2 + Math.random() * 3, r: 0.6 + Math.random() * 1.3, a: 0.12 + Math.random() * 0.3 };
+  }
+}
+
+/** Tiny synthesized sound effects. No audio files; everything is an oscillator. */
+export class Sfx {
+  private ctx: AudioContext | null = null;
+  enabled: boolean;
+  constructor(private store: KeyValueStore, private key = 'lockstep:sound') {
+    this.enabled = store.getItem(key) !== '0';
+  }
+  toggle(): boolean {
+    this.enabled = !this.enabled;
+    this.store.setItem(this.key, this.enabled ? '1' : '0');
+    return this.enabled;
+  }
+  private tone(freq: number, ms: number, type: OscillatorType, when = 0, gain = 0.05, slideTo?: number): void {
+    if (!this.enabled) return;
+    try {
+      const Ctor = (window as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      this.ctx ??= new Ctor();
+      const ctx = this.ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const t0 = ctx.currentTime + when;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + ms / 1000);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + ms / 1000);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + ms / 1000 + 0.02);
+    } catch {
+      /* no audio here */
+    }
+  }
+  click(): void { this.tone(1400, 35, 'square', 0, 0.025); }
+  take(): void { this.tone(520, 70, 'triangle'); this.tone(780, 90, 'triangle', 0.07); }
+  reject(): void { this.tone(220, 160, 'sawtooth', 0, 0.04, 160); }
+  success(): void { this.tone(660, 80, 'sine'); this.tone(880, 120, 'sine', 0.08); }
+  unlock(): void { this.tone(330, 60, 'square', 0, 0.03); this.tone(494, 60, 'square', 0.06, 0.03); this.tone(659, 160, 'triangle', 0.12); }
+  hint(): void { this.tone(523, 120, 'sine', 0, 0.03); }
+  win(): void { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 220, 'triangle', i * 0.12, 0.05)); }
+  trap(): void { this.tone(140, 400, 'sawtooth', 0, 0.05, 60); }
+}
+
+/** Drag an inventory item onto a hotspot. Click still works; a drag is a move of more than a few pixels. */
+export function makeDraggable(item: HTMLElement, icon: string, onDrop: (hotspotId: string) => void): void {
+  if (typeof PointerEvent === 'undefined') return;
+  item.addEventListener('pointerdown', (down) => {
+    if (down.button !== 0) return;
+    const startX = down.clientX;
+    const startY = down.clientY;
+    let ghost: HTMLElement | null = null;
+    let over: HTMLElement | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+        ghost = document.createElement('div');
+        ghost.className = 'drag-ghost';
+        ghost.textContent = icon;
+        document.body.append(ghost);
+        item.dataset.dragging = '1';
+        document.body.classList.add('dragging');
+      }
+      ghost.style.left = `${ev.clientX}px`;
+      ghost.style.top = `${ev.clientY}px`;
+      const target = (document.elementFromPoint?.(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>('.hotspot') ?? null;
+      if (target !== over) {
+        over?.classList.remove('drop-target');
+        target?.classList.add('drop-target');
+        over = target;
+      }
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      document.body.classList.remove('dragging');
+      over?.classList.remove('drop-target');
+      if (ghost) {
+        ghost.remove();
+        const id = over?.dataset.id;
+        // Let the click event (which fires after pointerup) see that this was a drag.
+        setTimeout(() => delete item.dataset.dragging, 0);
+        if (id) onDrop(id);
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  });
+}
