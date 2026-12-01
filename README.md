@@ -10,6 +10,8 @@ each one. If the player can get stuck for good (a *softlock*, for example by
 using the only key on the wrong cabinet), the solver prints the shortest
 sequence of actions that gets there.
 
+**Play it:** <https://praveenaarni.github.io/lockstep/> (rebuilt from `main` on every push).
+
 ## Quick start
 
 ```bash
