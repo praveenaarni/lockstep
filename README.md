@@ -44,15 +44,24 @@ The solver is part of play, not just a check:
 - **Load room…** takes a `.json` room file, runs it through the validator, and
   either lists every problem or adds it to the picker. New puzzles need no code.
 
-The scene is drawn, not photographed: each room sets a palette for its walls,
-trim and floor, and each hotspot names a `surface` (frame, shelf, cabinet, door,
-panel, floor, table) that is rendered behind its icon. In the dark a torch beam
-follows the pointer; when the lights come on the room flickers awake and dust
-drifts in the light. Walls slide when you turn, picked-up items arc into your
-pockets, refused actions shake, and the exit swings open on a win. Items can be
-dragged onto objects as well as click-selected. Sounds are synthesized
-oscillators (toggle with the speaker button). All of this lives in
-`src/web/fx.ts` and the stylesheet; none of it touches the rules.
+The scene is drawn, not photographed. Each room sets a palette for its walls,
+trim and floor, and each hotspot names a `surface`. Simple surfaces (frame,
+shelf, panel, floor, table) are CSS behind the icon; the important props are
+drawn objects with moving parts: a pendulum clock, a lockbox whose lid lifts, cabinets
+and doors on hinges, a fuse box with a breaker lever and pilot lamp, a vent
+grille, a sliding drawer, a row of books. A hotspot's `stateFlag` says which
+flag means "open" or "on", and the object animates between the two.
+
+The motion is simulated, not keyframed (`src/web/physics.ts`): damped springs
+drive every hinge, lid, lever and drawer, with overshoot; the clock pendulum and
+hanging frames are pendulums you can set swinging by clicking them; the torch
+beam in the dark follows the pointer with inertia and a hand-held waver, and
+lights each object by its distance; the camera has inertia; dragged items lag
+the hand and tilt against their motion; dust drifts in a wind field and is
+stirred by a moving pointer. Shadows are cast away from the room's light.
+Sounds are synthesized oscillators (speaker button). All of this lives in
+`src/web/fx.ts`, `src/web/art.ts`, `src/web/physics.ts` and the stylesheet;
+none of it touches the rules or the solver.
 
 | Command | What it does |
 | --- | --- |

@@ -26,7 +26,9 @@ import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../sol
 import { canReachGoal } from '../harness';
 import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
 import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
-import { Dust, Sfx, flickerOff, flyTo, makeDraggable, pulse, setupFlashlight, setupParallax, shake, slideIn, swingOpen } from './fx';
+import { Camera, Dust, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
+import { renderBody, shadowFor, type Palette } from './art';
+import { Pendulum, Spring, clamp, ticker, type Body } from './physics';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -80,6 +82,92 @@ const storage: KeyValueStore = (() => {
 const sfx = new Sfx(storage);
 const dust = new Dust(el.dust);
 let wasDark: boolean | null = null;
+let animateNext = false;
+
+// ---------------------------------------------------------------------------
+// Moving parts. Springs and pendulums live here across renders, keyed by
+// hotspot and part, and are re-pointed at the fresh DOM node each render.
+
+type PartKind = 'leaf' | 'lid' | 'lever' | 'grille' | 'tray' | 'pendulum' | 'hang';
+interface Part {
+  node: HTMLElement | SVGElement | null;
+  spring?: Spring;
+  pend?: Pendulum;
+}
+const parts = new Map<string, Part>();
+
+function partTransform(kind: PartKind, surface: string | undefined, x: number): string {
+  switch (kind) {
+    case 'leaf':
+      return `perspective(700px) rotateY(${(-x * (surface === 'door' ? 98 : 82)).toFixed(2)}deg)`;
+    case 'lid':
+      return `perspective(500px) rotateX(${(x * 105).toFixed(2)}deg)`;
+    case 'lever':
+      return `rotate(${((1 - x) * 38).toFixed(2)}deg)`;
+    case 'grille':
+      return `perspective(500px) rotateX(${(-x * 78).toFixed(2)}deg)`;
+    case 'tray':
+      return `translateY(${(x * 58).toFixed(2)}%)`;
+    case 'pendulum':
+    case 'hang':
+      return `rotate(${((x * 180) / Math.PI).toFixed(3)}deg)`;
+  }
+}
+
+function bindPart(id: string, kind: PartKind, surface: string | undefined, node: HTMLElement | SVGElement, target?: number): void {
+  const key = `${id}:${kind}`;
+  let part = parts.get(key);
+  if (!part) {
+    part = { node };
+    if (kind === 'pendulum') part.pend = new Pendulum(22, 0.35);
+    else if (kind === 'hang') part.pend = new Pendulum(40, 1.6);
+    else {
+      const s = new Spring(0, kind === 'tray' ? 120 : 90, kind === 'leaf' ? 9 : 11);
+      s.snap(animateNext ? 1 - (target ?? 0) : (target ?? 0));
+      part.spring = s;
+    }
+    const p = part;
+    const body: Body = {
+      step: (dt) => (p.spring ?? p.pend)!.step(dt),
+      apply: () => {
+        if (!p.node) return;
+        const x = p.spring ? p.spring.x : p.pend!.theta;
+        (p.node as HTMLElement).style.transform = partTransform(kind, surface, x);
+      },
+      settled: () => (p.spring ?? p.pend)!.settled(),
+    };
+    parts.set(key, part);
+    ticker.add(body);
+  }
+  part.node = node;
+  if (part.spring && target !== undefined) {
+    part.spring.target = target;
+    ticker.wake();
+  }
+  const x = part.spring ? part.spring.x : part.pend!.theta;
+  (node as HTMLElement).style.transform = partTransform(kind, surface, x);
+}
+
+/** A click on a clock or a hanging frame sets it swinging. */
+function nudge(hotspotId: string, strength = 1): void {
+  for (const kind of ['pendulum', 'hang'] as const) {
+    const part = parts.get(`${hotspotId}:${kind}`);
+    if (part?.pend) {
+      part.pend.kick((Math.random() > 0.5 ? 1 : -1) * (kind === 'pendulum' ? 2.2 : 0.9) * strength);
+      ticker.wake();
+    }
+  }
+}
+
+/** Light each object by its distance from the torch beam while the room is dark. */
+function lightByTorch(x: number, y: number): void {
+  for (const node of el.objects.querySelectorAll<HTMLElement>('.hotspot')) {
+    const cx = Number(node.dataset.cx);
+    const cy = Number(node.dataset.cy);
+    const d = Math.hypot((cx - x) * 1.33, cy - y);
+    node.style.setProperty('--lit', clamp(1 - d / 34, 0, 1).toFixed(3));
+  }
+}
 
 interface LogEntry {
   text: string;
@@ -181,6 +269,8 @@ class Game {
 
 let game: Game;
 let entries: RoomEntry[] = [];
+const torch = new Torch(el.scene, el.dark);
+let torchPos = { x: 50, y: 50 };
 
 function setSaveStatus(text: string): void {
   el.saveStatus.textContent = text;
@@ -240,15 +330,17 @@ function render(): void {
 
   // Scene: palette, lighting, then the objects on this wall
   const pal = room.presentation?.palette ?? {};
-  el.scene.style.setProperty('--wall', pal.wall ?? '#4a3523');
-  el.scene.style.setProperty('--floor', pal.floor ?? '#2a1d12');
-  el.scene.style.setProperty('--trim', pal.trim ?? '#6b4e31');
-  el.scene.style.setProperty('--room-accent', pal.accent ?? '#e0a458');
+  const palette: Palette = { wall: pal.wall ?? '#4a3523', floor: pal.floor ?? '#2a1d12', trim: pal.trim ?? '#6b4e31', accent: pal.accent ?? '#e0a458' };
+  el.scene.style.setProperty('--wall', palette.wall);
+  el.scene.style.setProperty('--floor', palette.floor);
+  el.scene.style.setProperty('--trim', palette.trim);
+  el.scene.style.setProperty('--room-accent', palette.accent);
   const darkFlag = room.presentation?.darkUnlessFlag;
   const dark = darkFlag !== undefined && !hasFlag(state, darkFlag);
   if (wasDark === true && !dark) flickerOff(el.dark);
   wasDark = dark;
   el.scene.classList.toggle('dark', dark);
+  torch.setEnabled(dark);
   el.scene.classList.toggle('won', isWon(room, state));
   if (dark || document.hidden) dust.stop();
   else dust.start();
@@ -263,8 +355,21 @@ function render(): void {
       b.style.width = `${h.box.w}%`;
       b.style.height = `${h.box.h}%`;
       b.dataset.id = h.id;
+      b.dataset.cx = String(h.box.x + h.box.w / 2);
+      b.dataset.cy = String(h.box.y + h.box.h / 2);
       b.setAttribute('aria-label', h.name);
-      b.innerHTML = `<span class="hotspot-body"><span class="hotspot-icon">${h.icon ?? '◻'}</span></span><span class="hotspot-name">${escapeHtml(h.name)}</span>`;
+      const open = h.stateFlag ? hasFlag(state, h.stateFlag) : false;
+      const sh = shadowFor(h.box.x + h.box.w / 2, h.box.y + h.box.h / 2);
+      b.style.setProperty('--sx', `${sh.dx.toFixed(1)}px`);
+      b.style.setProperty('--sy', `${sh.dy.toFixed(1)}px`);
+      if (open) b.classList.add('open');
+      b.innerHTML = `<span class="hotspot-body">${renderBody(h, open, palette)}</span><span class="hotspot-name">${escapeHtml(h.name)}</span>`;
+      const body = b.querySelector<HTMLElement>('.hotspot-body')!;
+      for (const node of b.querySelectorAll<HTMLElement>('[data-part]')) {
+        const kind = node.dataset.part as PartKind;
+        bindPart(h.id, kind, h.surface, node, kind === 'pendulum' ? undefined : open ? 1 : 0);
+      }
+      if (h.surface === 'frame') bindPart(h.id, 'hang', h.surface, body);
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
         onHotspotClick(h, b);
@@ -272,6 +377,8 @@ function render(): void {
       return b;
     }),
   );
+  animateNext = false;
+  if (dark) lightByTorch(torchPos.x, torchPos.y);
   if (hotspots.length === 0) {
     const p = document.createElement('p');
     p.className = 'scene-empty';
@@ -364,11 +471,13 @@ function attempt(action: Action, anchor?: HTMLElement): void {
   const from = anchor?.getBoundingClientRect();
   const wasWon = isWon(game.room, game.state);
   const ok = game.perform(action);
+  animateNext = ok;
   feedback(action, ok, anchor, from);
+  nudge(action.hotspot, ok ? 1 : 0.6);
   render();
   if (!wasWon && isWon(game.room, game.state)) {
     const door = document.querySelector<HTMLElement>(`.hotspot[data-id="${action.hotspot}"]`);
-    if (door) swingOpen(door);
+    if (door && !door.querySelector('[data-part="leaf"]')) swingOpen(door);
     sfx.win();
   }
 }
@@ -421,6 +530,7 @@ function confirmDeadEnd(action: Action, anchor?: HTMLElement): void {
     closeModal();
     const from = anchor?.getBoundingClientRect();
     const ok = game.perform(action);
+    animateNext = ok;
     feedback(action, ok, anchor, from);
     render();
   });
@@ -827,11 +937,14 @@ function boot(): void {
     el.sound.textContent = sfx.toggle() ? '🔊' : '🔇';
     sfx.click();
   });
-  setupParallax(el.scene, [
+  new Camera(el.scene, [
     { el: el.sceneBg, depth: 0.35 },
     { el: el.objects, depth: 1 },
   ]);
-  setupFlashlight(el.scene, el.dark);
+  torch.onMove = (x, y) => {
+    torchPos = { x, y };
+    if (el.scene.classList.contains('dark')) lightByTorch(x, y);
+  };
   window.addEventListener('resize', () => dust.resize());
   document.addEventListener('visibilitychange', () => (document.hidden ? dust.stop() : render()));
   el.guard.addEventListener('change', () => {

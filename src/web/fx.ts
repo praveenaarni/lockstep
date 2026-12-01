@@ -4,6 +4,7 @@
  * browser (or the test DOM) lacks the API.
  */
 import type { KeyValueStore } from '../save';
+import { Spring, clamp, ticker, type Body } from './physics';
 
 const canAnimate = (el: Element): el is HTMLElement & { animate: Element['animate'] } => typeof (el as HTMLElement).animate === 'function';
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,45 +84,77 @@ export function slideIn(layer: Element, direction: 1 | -1): void {
   layer.animate([{ transform: `translateX(${direction * 48}px)`, opacity: 0.2 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
-/** Layers move with the pointer at different speeds, which reads as depth. */
-export function setupParallax(scene: HTMLElement, layers: Array<{ el: HTMLElement; depth: number }>): void {
-  if (reduceMotion()) return;
-  let raf = 0;
-  let dx = 0;
-  let dy = 0;
-  const apply = () => {
-    raf = 0;
-    for (const { el, depth } of layers) el.style.transform = `translate(${(dx * 10 * depth).toFixed(1)}px, ${(dy * 6 * depth).toFixed(1)}px)`;
-  };
-  scene.addEventListener('pointermove', (ev) => {
-    const r = scene.getBoundingClientRect();
-    if (!r.width) return;
-    dx = (ev.clientX - r.left) / r.width - 0.5;
-    dy = (ev.clientY - r.top) / r.height - 0.5;
-    if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(apply);
-  });
-  scene.addEventListener('pointerleave', () => {
-    dx = 0;
-    dy = 0;
-    apply();
-  });
+/** The camera: layers follow the pointer at different speeds, with inertia, which reads as depth. */
+export class Camera implements Body {
+  private sx = new Spring(0, 60, 11);
+  private sy = new Spring(0, 60, 11);
+  constructor(scene: HTMLElement, private layers: Array<{ el: HTMLElement; depth: number }>) {
+    if (reduceMotion()) return;
+    scene.addEventListener('pointermove', (ev) => {
+      const r = scene.getBoundingClientRect();
+      if (!r.width) return;
+      this.sx.target = (ev.clientX - r.left) / r.width - 0.5;
+      this.sy.target = (ev.clientY - r.top) / r.height - 0.5;
+      ticker.wake();
+    });
+    scene.addEventListener('pointerleave', () => {
+      this.sx.target = 0;
+      this.sy.target = 0;
+      ticker.wake();
+    });
+    ticker.add(this);
+  }
+  step(dt: number): void {
+    this.sx.step(dt);
+    this.sy.step(dt);
+  }
+  apply(): void {
+    for (const { el, depth } of this.layers) el.style.transform = `translate(${(this.sx.x * 12 * depth).toFixed(2)}px, ${(this.sy.x * 7 * depth).toFixed(2)}px)`;
+  }
+  settled(): boolean {
+    return this.sx.settled() && this.sy.settled();
+  }
 }
 
-/** In the dark, a torch beam follows the pointer. */
-export function setupFlashlight(scene: HTMLElement, overlay: HTMLElement): void {
-  let x = 50;
-  let y = 50;
-  const paint = () => {
-    overlay.style.background = `radial-gradient(circle 150px at ${x}% ${y}%, rgba(0,0,0,0) 0, rgba(5,3,1,0.35) 55%, rgba(5,3,1,0.94) 100%)`;
-  };
-  paint();
-  scene.addEventListener('pointermove', (ev) => {
-    const r = scene.getBoundingClientRect();
-    if (!r.width) return;
-    x = ((ev.clientX - r.left) / r.width) * 100;
-    y = ((ev.clientY - r.top) / r.height) * 100;
-    paint();
-  });
+/** In the dark, a torch beam follows the pointer: a little behind it, and never perfectly steady. */
+export class Torch implements Body {
+  private sx = new Spring(50, 110, 15);
+  private sy = new Spring(50, 110, 15);
+  private t = 0;
+  private enabled = false;
+  /** Called with the beam position (scene percent) whenever it moves, so objects can be lit by distance. */
+  onMove: ((x: number, y: number) => void) | null = null;
+  constructor(scene: HTMLElement, private overlay: HTMLElement) {
+    scene.addEventListener('pointermove', (ev) => {
+      const r = scene.getBoundingClientRect();
+      if (!r.width) return;
+      this.sx.target = ((ev.clientX - r.left) / r.width) * 100;
+      this.sy.target = ((ev.clientY - r.top) / r.height) * 100;
+      if (this.enabled) ticker.wake();
+    });
+    ticker.add(this);
+    this.apply();
+  }
+  setEnabled(on: boolean): void {
+    if (on === this.enabled) return;
+    this.enabled = on;
+    if (on) ticker.wake();
+  }
+  step(dt: number): void {
+    this.sx.step(dt);
+    this.sy.step(dt);
+    this.t += dt;
+  }
+  apply(): void {
+    if (!this.enabled) return;
+    // Beam radius wavers: two incommensurate sines and a slow drift read as a hand-held light.
+    const r = 150 + 5 * Math.sin(this.t * 9.3) + 3 * Math.sin(this.t * 23.1) + 2 * Math.sin(this.t * 1.7);
+    this.overlay.style.background = `radial-gradient(circle ${r.toFixed(1)}px at ${this.sx.x.toFixed(2)}% ${this.sy.x.toFixed(2)}%, rgba(0,0,0,0) 0, rgba(5,3,1,0.3) 50%, rgba(5,3,1,0.95) 100%)`;
+    this.onMove?.(this.sx.x, this.sy.x);
+  }
+  settled(): boolean {
+    return !this.enabled; // While lit, the flicker never settles.
+  }
 }
 
 /** Dust motes drifting in a slow, swirling draught. Only runs while the room is lit and visible. */
@@ -129,7 +162,19 @@ export class Dust {
   private raf = 0;
   private particles: Array<{ x: number; y: number; vx: number; vy: number; r: number; a: number }> = [];
   private last = 0;
-  constructor(private canvas: HTMLCanvasElement) {}
+  private pointer = { x: -1e9, y: -1e9, vx: 0, vy: 0, at: 0 };
+  constructor(private canvas: HTMLCanvasElement) {
+    const scene = canvas.parentElement;
+    scene?.addEventListener('pointermove', (ev) => {
+      const r = canvas.getBoundingClientRect();
+      const x = ev.clientX - r.left;
+      const y = ev.clientY - r.top;
+      const now = performance.now();
+      const dt = Math.max(8, now - this.pointer.at) / 1000;
+      this.pointer = { x, y, vx: clamp((x - this.pointer.x) / dt, -2500, 2500), vy: clamp((y - this.pointer.y) / dt, -2500, 2500), at: now };
+    });
+    scene?.addEventListener('pointerleave', () => (this.pointer.x = -1e9));
+  }
 
   start(): void {
     if (this.raf || typeof requestAnimationFrame !== 'function' || reduceMotion()) return;
@@ -149,6 +194,17 @@ export class Dust {
         const wind = Math.sin(t / 2600 + p.y / 90) * 9;
         p.vx += (wind - p.vx) * dt * 0.6;
         p.vy += (3 - p.vy) * dt * 0.4;
+        // A moving hand stirs the air: particles near the pointer are pushed along with it.
+        const px = p.x - this.pointer.x;
+        const py = p.y - this.pointer.y;
+        const d2 = px * px + py * py;
+        if (d2 < 80 * 80 && t - this.pointer.at < 120) {
+          const f = (1 - Math.sqrt(d2) / 80) * dt * 0.9;
+          p.vx += (this.pointer.vx * 0.5 + px * 6) * f;
+          p.vy += (this.pointer.vy * 0.5 + py * 6) * f;
+        }
+        p.vx *= 1 - dt * 0.8;
+        p.vy *= 1 - dt * 0.3;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         if (p.y > h + 4 || p.x < -4 || p.x > w + 4) Object.assign(p, this.spawn(false));
@@ -235,6 +291,19 @@ export function makeDraggable(item: HTMLElement, icon: string, onDrop: (hotspotI
     const startY = down.clientY;
     let ghost: HTMLElement | null = null;
     let over: HTMLElement | null = null;
+    const gx = new Spring(startX, 420, 26);
+    const gy = new Spring(startY, 420, 26);
+    let raf = 0;
+    const follow = () => {
+      raf = 0;
+      if (!ghost) return;
+      gx.step(1 / 60);
+      gy.step(1 / 60);
+      // The held item lags the hand and tilts against its own motion.
+      const tilt = clamp(gx.v * 0.02, -28, 28);
+      ghost.style.transform = `translate(-50%, -50%) translate(${gx.x.toFixed(1)}px, ${gy.x.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(1.15)`;
+      if (!gx.settled() || !gy.settled()) raf = requestAnimationFrame(follow);
+    };
     const move = (ev: PointerEvent) => {
       if (!ghost) {
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
@@ -245,8 +314,9 @@ export function makeDraggable(item: HTMLElement, icon: string, onDrop: (hotspotI
         item.dataset.dragging = '1';
         document.body.classList.add('dragging');
       }
-      ghost.style.left = `${ev.clientX}px`;
-      ghost.style.top = `${ev.clientY}px`;
+      gx.target = ev.clientX;
+      gy.target = ev.clientY;
+      if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(follow);
       const target = (document.elementFromPoint?.(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>('.hotspot') ?? null;
       if (target !== over) {
         over?.classList.remove('drop-target');
@@ -260,6 +330,7 @@ export function makeDraggable(item: HTMLElement, icon: string, onDrop: (hotspotI
       window.removeEventListener('pointercancel', up);
       document.body.classList.remove('dragging');
       over?.classList.remove('drop-target');
+      if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf);
       if (ghost) {
         ghost.remove();
         const id = over?.dataset.id;

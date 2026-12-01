@@ -65,13 +65,17 @@ export interface Box {
 }
 
 /** How the interface draws the object behind a hotspot's icon. Presentation only. */
-export type Surface = 'none' | 'frame' | 'shelf' | 'cabinet' | 'door' | 'panel' | 'floor' | 'table';
+export type Surface =
+  | 'none' | 'frame' | 'shelf' | 'cabinet' | 'door' | 'panel' | 'floor' | 'table'
+  | 'clock' | 'keypad' | 'fusebox' | 'vent' | 'drawer' | 'books';
 
 export interface Hotspot {
   id: string;
   name: string;
   /** Drawn object behind the icon. Presentation only; defaults to "none". */
   surface?: Surface;
+  /** When this flag is set the object is drawn in its "open" or "on" state (door ajar, lid up, lever down). Presentation only. */
+  stateFlag?: string;
   /** Which wall of the room the hotspot is drawn on. Presentation only. */
   view: string;
   /** Position in percent of the scene. Presentation only. */

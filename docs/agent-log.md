@@ -25,6 +25,8 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "make the game more realistic, add more realistic game UI and physics". The agent added per-room palettes and drawn scene layers, hotspot surfaces, a pointer-following torch in the dark, parallax, dust particles in a wind field, wall-slide, pickup-arc, shake, pulse and door-swing animations, drag-and-drop of items, and synthesized sound. Rules and solver untouched; all 78 tests still pass. | Claude Code (Claude Fable 5.1) | the "drawn scenes" commit |
 
+| 2026-12-01 | Praveena | "make the UI look more realistic and use more realistic physics components". The agent replaced the key props with drawn objects (clock, lockbox, cabinets, door, fuse box, vent, drawer, books) that have hinged or sliding parts, added a small physics module (springs, pendulums, one shared stepper) that drives them, gave the torch and camera inertia, made dust react to the pointer, and cast shadows away from the room light. Added `stateFlag` to the room format. Rules and solver untouched; 78/78 tests pass. | Claude Code (Claude Fable 5.1) | the "simulated motion" commit |
+
 ## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
 
 - **Symptom.** In the broken study, pressing Hint on move one said the room

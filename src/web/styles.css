@@ -754,3 +754,450 @@ body.dragging {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+
+/* ---------- Lighting per object ---------- */
+.hotspot {
+  --lit: 1;
+  --sx: 0px;
+  --sy: 6px;
+}
+.hotspot-body {
+  filter: drop-shadow(var(--sx) var(--sy) 8px rgba(0, 0, 0, 0.55));
+  transform-origin: 50% 0%;
+}
+.scene.dark .hotspot {
+  filter: brightness(calc(0.22 + 0.95 * var(--lit)));
+  transition: filter 90ms linear;
+}
+.scene.dark .hotspot:hover {
+  filter: brightness(calc(0.3 + 1 * var(--lit)));
+}
+
+/* ---------- Drawn objects ---------- */
+.art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.hotspot [data-part] {
+  will-change: transform;
+}
+
+/* Lockbox with keypad: lid hinged at the back */
+.box3d {
+  position: absolute;
+  inset: 0;
+  perspective: 500px;
+}
+.box-base {
+  position: absolute;
+  inset: 34% 0 0 0;
+  background: linear-gradient(180deg, #70767d, #4b5057 70%, #363a40);
+  border: 2px solid #2b2e33;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.05), inset 0 -8px 12px rgba(0, 0, 0, 0.35);
+}
+.box-face {
+  position: absolute;
+  inset: 44% 12% 8% 12%;
+  display: grid;
+  place-items: center;
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6%;
+  width: 70%;
+  height: 100%;
+  align-content: center;
+}
+.keys i {
+  display: block;
+  aspect-ratio: 1.4;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e8e4d8, #b9b4a6);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 2px 2px rgba(0, 0, 0, 0.5);
+  font: 700 7px/1 ui-monospace, monospace;
+  color: #333;
+  text-align: center;
+  line-height: 1.6;
+  overflow: hidden;
+}
+.box-led {
+  position: absolute;
+  right: 6%;
+  top: 8%;
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #4a1a1a;
+  box-shadow: 0 0 0 1px #222;
+}
+.box-led.on {
+  background: #6cf36c;
+  box-shadow: 0 0 8px #6cf36c, 0 0 0 1px #222;
+}
+.box-lid {
+  position: absolute;
+  inset: 0 0 62% 0;
+  background: linear-gradient(180deg, #8a9097, #5b6168 60%, #474b51);
+  border: 2px solid #2b2e33;
+  border-radius: 4px 4px 2px 2px;
+  transform-origin: 50% 0%;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.06), 0 6px 10px -4px rgba(0, 0, 0, 0.7);
+  z-index: 2;
+}
+.box-inside {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  font-size: clamp(14px, 2.4vw, 24px);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+  z-index: 1;
+}
+.hotspot:not(.open) .box-inside {
+  opacity: 0;
+}
+
+/* Cabinet: a leaf on a left hinge in front of a dark interior */
+.cab {
+  position: absolute;
+  inset: 0;
+  perspective: 700px;
+  background: #1b1d21;
+  border: 2px solid #2f3339;
+  border-radius: 4px;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.8);
+}
+.cab-inside {
+  position: absolute;
+  inset: 6%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(16px, 3vw, 30px);
+  background: linear-gradient(180deg, #2a2d33, #16181c);
+}
+.cab-inside .shelf-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 55%;
+  height: 4px;
+  background: #3b4048;
+}
+.cab-leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0% 50%;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0.18)),
+    linear-gradient(180deg, #7d8389, #5c6168 60%, #4a4f55);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 6px rgba(0, 0, 0, 0.1), inset 0 0 30px rgba(0, 0, 0, 0.25);
+  backface-visibility: hidden;
+}
+.cab-handle {
+  position: absolute;
+  right: 12%;
+  top: 46%;
+  width: 6%;
+  height: 10%;
+  min-width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8e8e8, #8a8a8a);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.cab-label {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  font: 700 clamp(12px, 2vw, 20px)/1 system-ui, sans-serif;
+  color: rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.1em;
+}
+
+/* Door: frame, something beyond, and a leaf on the left hinge */
+.door {
+  position: absolute;
+  inset: 0;
+  perspective: 800px;
+}
+.door-frame {
+  position: absolute;
+  inset: -3% -5% -1% -5%;
+  border: 6px solid color-mix(in srgb, var(--trim) 60%, black);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06) inset;
+}
+.door-beyond {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, #fff3d2, #e8c37a 40%, #8a6a30 100%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.4);
+}
+.door-leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0% 50%;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.2)),
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, color-mix(in srgb, var(--trim) 110%, white), var(--trim) 50%, color-mix(in srgb, var(--trim) 70%, black));
+  border: 3px solid color-mix(in srgb, var(--trim) 50%, black);
+  border-radius: 3px;
+  box-shadow: inset 8px 0 14px -8px rgba(0, 0, 0, 0.5);
+  backface-visibility: hidden;
+}
+.door-leaf .panel {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  border: 2px solid rgba(0, 0, 0, 0.28);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.08);
+}
+.door-leaf .panel.top {
+  top: 8%;
+  height: 34%;
+}
+.door-leaf .panel.bottom {
+  top: 50%;
+  height: 40%;
+}
+.door-knob {
+  position: absolute;
+  right: 10%;
+  top: 50%;
+  width: 9%;
+  aspect-ratio: 1;
+  min-width: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe9a8, #a3782a 60%, #4f3812);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.door-slots {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10%;
+  width: 46%;
+}
+.door-slots b {
+  flex: 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #2a2a2a, #000);
+  box-shadow: 0 0 0 2px #8a6a30, 0 1px 2px rgba(0, 0, 0, 0.8) inset;
+}
+
+/* Fuse box: slots, a breaker lever on a pivot, a pilot lamp */
+.fuse {
+  position: absolute;
+  inset: 0;
+}
+.fuse-door {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #8d9196, #6a6e74);
+  border: 2px solid #3a3d42;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.08), inset 0 0 20px rgba(0, 0, 0, 0.3);
+}
+.fuse-row {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 14%;
+  display: flex;
+  gap: 6%;
+}
+.fuse-slot {
+  flex: 1;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #d9d2c0, #9f977f);
+  box-shadow: inset 0 0 0 1px #4a4538;
+}
+.fuse-slot.empty {
+  background: #1c1c1c;
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+.fuse-lever {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 10%;
+  min-width: 8px;
+  height: 42%;
+  margin-left: -5%;
+  transform-origin: 50% 10%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #c23b2e, #8f2317);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.6);
+}
+.fuse-lever::before {
+  content: '';
+  position: absolute;
+  left: -40%;
+  top: 0;
+  width: 180%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #555, #111);
+}
+.fuse-led {
+  position: absolute;
+  right: 10%;
+  bottom: 10%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #3a2a1a;
+  box-shadow: 0 0 0 1px #222;
+}
+.fuse-led.on {
+  background: #ffd36b;
+  box-shadow: 0 0 10px #ffd36b, 0 0 0 1px #222;
+}
+
+/* Vent: grille hinged at the bottom, duct behind */
+.vent {
+  position: absolute;
+  inset: 0;
+  perspective: 500px;
+}
+.vent-duct {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, #2a2d32, #0b0c0e 80%);
+  border: 2px solid #3a3d42;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 2.6vw, 26px);
+}
+.vent-grille {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  background: linear-gradient(180deg, #9a9ea3, #70747a);
+  border: 2px solid #3a3d42;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 10% 12%;
+  box-sizing: border-box;
+  backface-visibility: hidden;
+}
+.vent-grille i {
+  display: block;
+  height: 8%;
+  min-height: 3px;
+  background: linear-gradient(180deg, #2a2d32, #111);
+  border-radius: 2px;
+}
+.screw {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #ddd, #555);
+}
+.screw.tl { left: 4px; top: 4px; }
+.screw.tr { right: 4px; top: 4px; }
+.screw.bl { left: 4px; bottom: 4px; }
+.screw.br { right: 4px; bottom: 4px; }
+
+/* Hidden drawer: a tray sliding out of a slot */
+.drawer {
+  position: absolute;
+  inset: 0;
+}
+.drawer-slot {
+  position: absolute;
+  inset: 0 0 40% 0;
+  background: #120d08;
+  border: 2px solid color-mix(in srgb, var(--trim) 55%, black);
+  box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.8);
+}
+.drawer-tray {
+  position: absolute;
+  inset: 0 2% 40% 2%;
+  transform-origin: 50% 0%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--trim) 115%, white), var(--trim));
+  border: 2px solid color-mix(in srgb, var(--trim) 50%, black);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 12px -4px rgba(0, 0, 0, 0.8);
+}
+.drawer-felt {
+  position: absolute;
+  inset: 12% 6%;
+  background: #1f4d2e;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  font-size: clamp(12px, 2vw, 22px);
+}
+.drawer-pull {
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 18%;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8e8e8, #8a8a8a);
+}
+
+/* Books: a row of spines on a plank */
+.books {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.5%;
+  padding: 0 4% 8%;
+  box-sizing: border-box;
+}
+.spine {
+  display: block;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, black), var(--c) 40%, color-mix(in srgb, var(--c) 80%, white) 60%, color-mix(in srgb, var(--c) 60%, black));
+  border-radius: 2px 2px 0 0;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.2), inset 0 8px 0 rgba(255, 255, 255, 0.08);
+  transform: rotate(var(--lean));
+  transform-origin: 50% 100%;
+}
+.books .plank {
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  bottom: 0;
+  height: 8%;
+  min-height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--trim) 85%, white), var(--trim) 50%, color-mix(in srgb, var(--trim) 55%, black));
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5);
+}
+.surface-books .hotspot-body,
+.surface-clock .hotspot-body,
+.surface-keypad .hotspot-body,
+.surface-cabinet .hotspot-body,
+.surface-door .hotspot-body,
+.surface-fusebox .hotspot-body,
+.surface-vent .hotspot-body,
+.surface-drawer .hotspot-body {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.surface-cabinet .hotspot-body::after,
+.surface-door .hotspot-body::before,
+.surface-door .hotspot-body::after {
+  content: none;
+}

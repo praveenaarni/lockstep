@@ -237,7 +237,8 @@
           "text": "A steel toolbox with a three-dial combination padlock."
         }
       ],
-      "surface": "table"
+      "surface": "keypad",
+      "stateFlag": "toolbox_open"
     },
     {
       "id": "poster",
@@ -353,7 +354,8 @@
           "text": "A ventilation panel held on by four cross-head screws."
         }
       ],
-      "surface": "panel"
+      "surface": "vent",
+      "stateFlag": "vent_open"
     },
     {
       "id": "drain",
@@ -482,7 +484,8 @@
           "text": "A steel roller shutter, padlocked at the bottom, with a latch mechanism behind it."
         }
       ],
-      "surface": "door"
+      "surface": "door",
+      "stateFlag": "escaped"
     }
   ],
   "presentation": {

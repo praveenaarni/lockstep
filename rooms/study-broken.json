@@ -238,17 +238,18 @@
           "text": "A steel lockbox with a four-digit keypad."
         }
       ],
-      "surface": "table"
+      "surface": "keypad",
+      "stateFlag": "keypad_open"
     },
     {
       "id": "clock",
       "name": "Wall clock",
       "view": "desk",
       "box": {
-        "x": 42,
-        "y": 10,
-        "w": 16,
-        "h": 22
+        "x": 44,
+        "y": 6,
+        "w": 12,
+        "h": 30
       },
       "icon": "🕰️",
       "interactions": [
@@ -267,7 +268,7 @@
           "text": "An old wall clock, stopped at 3:15."
         }
       ],
-      "surface": "frame"
+      "surface": "clock"
     },
     {
       "id": "top_shelf",
@@ -366,7 +367,7 @@
           "text": "Four loose books with colored spines: red, blue, green, yellow. They look as if they were meant to be rearranged."
         }
       ],
-      "surface": "shelf"
+      "surface": "books"
     },
     {
       "id": "hidden_drawer",
@@ -374,9 +375,9 @@
       "view": "shelf",
       "box": {
         "x": 10,
-        "y": 56,
+        "y": 54,
         "w": 44,
-        "h": 12
+        "h": 16
       },
       "icon": "🗄️",
       "visible": {
@@ -400,7 +401,8 @@
           "text": "A shallow drawer lined with green felt."
         }
       ],
-      "surface": "panel"
+      "surface": "drawer",
+      "stateFlag": "drawer_open"
     },
     {
       "id": "fuse_box",
@@ -456,7 +458,8 @@
           "text": "A grey fuse box. One of the slots is empty."
         }
       ],
-      "surface": "panel"
+      "surface": "fusebox",
+      "stateFlag": "lights_on"
     },
     {
       "id": "cabinet_a",
@@ -505,7 +508,8 @@
           "text": "A locked metal cabinet with an A stencilled on the door."
         }
       ],
-      "surface": "cabinet"
+      "surface": "cabinet",
+      "stateFlag": "cabinet_a_open"
     },
     {
       "id": "cabinet_b",
@@ -554,7 +558,8 @@
           "text": "A locked metal cabinet with a B stencilled on the door."
         }
       ],
-      "surface": "cabinet"
+      "surface": "cabinet",
+      "stateFlag": "cabinet_b_open"
     },
     {
       "id": "rug",
@@ -640,7 +645,8 @@
           "text": "A heavy oak door with three round slots set into a brass plate."
         }
       ],
-      "surface": "door"
+      "surface": "door",
+      "stateFlag": "escaped"
     }
   ]
 }

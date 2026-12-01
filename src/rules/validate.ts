@@ -11,7 +11,7 @@ export interface ValidationResult {
 }
 
 const KINDS = new Set(['inspect', 'take', 'use', 'enter', 'interact']);
-const SURFACES = new Set(['none', 'frame', 'shelf', 'cabinet', 'door', 'panel', 'floor', 'table']);
+const SURFACES = new Set(['none', 'frame', 'shelf', 'cabinet', 'door', 'panel', 'floor', 'table', 'clock', 'keypad', 'fusebox', 'vent', 'drawer', 'books']);
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -193,6 +193,9 @@ export function validateRoom(input: unknown): ValidationResult {
         err(`${path}.description`, 'expected a string');
       }
       checkCondition(`${path}.visible`, hotspot.visible);
+      if (hotspot.stateFlag !== undefined && (typeof hotspot.stateFlag !== 'string' || !flagIds.has(hotspot.stateFlag))) {
+        err(`${path}.stateFlag`, `unknown flag ${JSON.stringify(hotspot.stateFlag)}`);
+      }
 
       if (!Array.isArray(hotspot.interactions)) return err(`${path}.interactions`, 'expected an array');
       const interactIds = new Set<string>();
