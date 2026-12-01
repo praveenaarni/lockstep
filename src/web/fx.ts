@@ -648,6 +648,8 @@ export class Ambient {
   private sparks: Array<{ x: number; y: number; vx: number; vy: number; life: number }> = [];
   private nextSpark = 0;
   private bat: { x: number; y: number; vx: number; phase: number; active: boolean; next: number } = { x: 0, y: 0, vx: 0, phase: 0, active: false, next: 0 };
+  private ghost: { x: number; y: number; vx: number; phase: number; active: boolean; next: number; alpha: number } = { x: 0, y: 0, vx: 0, phase: 0, active: false, next: 0, alpha: 0 };
+  private eyes: Array<{ x: number; y: number; next: number; open: number; seed: number }> = [];
   private tint = { r: 224, g: 164, b: 88 };
   private mode: 'embers' | 'wisps' = 'embers';
   /** The rectangle the creatures gather around: the game scene. */
@@ -689,6 +691,8 @@ export class Ambient {
         this.stepWings(ctx, t, dt, w, h, rect, cx, cy);
         this.stepFireflies(ctx, t, dt, w, h);
         this.stepBat(ctx, t, dt, w, h);
+        this.stepGhost(ctx, t, dt, w, h);
+        this.stepEyes(ctx, t, dt, w, h);
       } else {
         this.stepFlies(ctx, t, dt, w, h, cx, cy);
         this.stepSparks(ctx, t, dt, w, h);
@@ -922,6 +926,97 @@ export class Ambient {
     ctx.restore();
   }
 
+  /** Every so often a ghost drifts across the lower page, fading in and out, trailing a tattered hem. */
+  private stepGhost(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    const g = this.ghost;
+    if (!g.active) {
+      if (g.next === 0) g.next = t + 15000 + Math.random() * 20000;
+      if (t < g.next) return;
+      g.active = true;
+      const fromLeft = Math.random() > 0.5;
+      g.x = fromLeft ? -80 : w + 80;
+      g.vx = (fromLeft ? 1 : -1) * (28 + Math.random() * 22);
+      g.y = h * (0.45 + Math.random() * 0.3);
+      g.phase = Math.random() * 6;
+      g.alpha = 0;
+    }
+    g.x += g.vx * dt;
+    g.phase += dt * 1.6;
+    g.y += Math.sin(g.phase) * 10 * dt;
+    const edge = Math.min(g.x + 80, w + 80 - g.x) / 160;
+    g.alpha = Math.max(0, Math.min(0.5, edge * 0.5));
+    if (g.x < -100 || g.x > w + 100) {
+      g.active = false;
+      g.next = t + 30000 + Math.random() * 45000;
+      return;
+    }
+    const s = 38;
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    if (g.vx < 0) ctx.scale(-1, 1);
+    ctx.globalAlpha = g.alpha;
+    const grad = ctx.createLinearGradient(0, -s, 0, s * 1.4);
+    grad.addColorStop(0, 'rgba(235, 240, 255, 0.95)');
+    grad.addColorStop(1, 'rgba(235, 240, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.6, s * 1.3);
+    ctx.quadraticCurveTo(-s * 0.7, -s * 0.2, 0, -s);
+    ctx.quadraticCurveTo(s * 0.7, -s * 0.2, s * 0.6, s * 1.3);
+    for (let i = 0; i < 4; i++) {
+      const x = s * 0.6 - (i + 1) * s * 0.3;
+      ctx.quadraticCurveTo(x + s * 0.15, s * (1.0 + 0.25 * Math.sin(g.phase * 3 + i)), x, s * 1.3);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(20, 16, 30, 0.8)';
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.2, -s * 0.35, s * 0.09, s * 0.14, 0, 0, Math.PI * 2);
+    ctx.ellipse(s * 0.15, -s * 0.35, s * 0.09, s * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -s * 0.05, s * 0.08, s * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** Pairs of eyes in the dark lower corners that open, watch, and blink shut. */
+  private stepEyes(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number): void {
+    if (this.eyes.length === 0) {
+      this.eyes = [
+        { x: w * 0.06, y: h * 0.82, next: t + 4000, open: 0, seed: 1 },
+        { x: w * 0.93, y: h * 0.78, next: t + 9000, open: 0, seed: 2 },
+        { x: w * 0.5, y: h * 0.9, next: t + 15000, open: 0, seed: 3 },
+      ];
+    }
+    for (const e of this.eyes) {
+      // open slowly, hold, blink closed, wait.
+      const target = t > e.next && t < e.next + 5000 ? 1 : 0;
+      e.open += (target - e.open) * dt * 3;
+      if (t > e.next + 5000) {
+        e.next = t + 12000 + Math.random() * 20000;
+        e.x = Math.random() > 0.5 ? w * (0.03 + Math.random() * 0.12) : w * (0.85 + Math.random() * 0.12);
+        e.y = h * (0.7 + Math.random() * 0.22);
+      }
+      if (e.open < 0.05) continue;
+      const blink = Math.abs(Math.sin(t / 1300 + e.seed)) > 0.06 ? 1 : 0.1;
+      const ry = 3.2 * e.open * blink;
+      for (const dx of [-7, 7]) {
+        ctx.beginPath();
+        ctx.ellipse(e.x + dx, e.y, 4.5, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 230, 120, ${(0.85 * e.open).toFixed(3)})`;
+        ctx.shadowColor = 'rgba(255, 220, 90, 0.9)';
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(e.x + dx, e.y, Math.min(1.6, ry), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(20, 10, 0, 0.9)';
+        ctx.fill();
+      }
+    }
+  }
+
   private stepFlies(ctx: CanvasRenderingContext2D, t: number, dt: number, w: number, h: number, cx: number, cy: number): void {
     while (this.flies.length < 4) this.flies.push({ x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, seed: Math.random() * 10 });
     for (const f of this.flies) {
@@ -1002,5 +1097,43 @@ export class Ambient {
       a: 0.1 + Math.random() * 0.3,
       seed: Math.random() * 10,
     };
+  }
+}
+
+
+/** A lantern the player carries: a soft pool of light that follows the pointer across the page, a little behind it. */
+export class PageLight implements Body {
+  private sx = new Spring(0, 90, 14);
+  private sy = new Spring(0, 90, 14);
+  private t = 0;
+  private seen = false;
+  tint = { r: 255, g: 190, b: 110 };
+  constructor(private el: HTMLElement) {
+    if (reduceMotion()) return;
+    window.addEventListener('pointermove', (ev) => {
+      this.sx.target = ev.clientX;
+      this.sy.target = ev.clientY;
+      if (!this.seen) {
+        this.seen = true;
+        this.sx.snap(ev.clientX);
+        this.sy.snap(ev.clientY);
+      }
+      ticker.wake();
+    });
+    ticker.add(this);
+  }
+  step(dt: number): void {
+    this.sx.step(dt);
+    this.sy.step(dt);
+    this.t += dt;
+  }
+  apply(): void {
+    if (!this.seen) return;
+    const { r, g, b } = this.tint;
+    const rad = 260 + 8 * Math.sin(this.t * 7.1) + 5 * Math.sin(this.t * 17.3);
+    this.el.style.background = `radial-gradient(circle ${rad.toFixed(0)}px at ${this.sx.x.toFixed(1)}px ${this.sy.x.toFixed(1)}px, rgba(${r},${g},${b},0.22), rgba(${r},${g},${b},0.07) 45%, rgba(${r},${g},${b},0) 100%)`;
+  }
+  settled(): boolean {
+    return !this.seen; // The lantern never quite holds still.
   }
 }

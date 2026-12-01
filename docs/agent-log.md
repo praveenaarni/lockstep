@@ -35,6 +35,8 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "give the user more instruction like go through all the rooms". The agent added a first-run How to play guide (also a toolbar button), a per-room objective line, a walls-seen and things-examined tracker under the wall tabs, and log nudges toward unvisited walls every five actions; visited walls and examined objects are kept in the save. | Claude Code (Claude Fable 5.1) | the "guidance" commit |
 
+| 2026-12-01 | Praveena | "make the background UI more attractive outside the wall. add lighting there as well, make it a haunted house theme". The agent added a haunted skyline (manor, trees, fence, graves, flickering windows lit by lightning), wall sconces with animated flames and glow, a pointer-following lantern light, a drifting ghost and blinking eyes on the page canvas. Presentation only; 78/78 tests pass. | Claude Code (Claude Fable 5.1) | the "haunted grounds" commit |
+
 ## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
 
 - **Symptom.** In the broken study, pressing Hint on move one said the room

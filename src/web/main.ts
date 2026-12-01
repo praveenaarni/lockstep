@@ -26,7 +26,7 @@ import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../sol
 import { canReachGoal } from '../harness';
 import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
 import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
-import { Ambient, Camera, Critters, Dust, Lightning, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
+import { Ambient, Camera, Critters, Dust, Lightning, PageLight, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
 import { renderBody, renderDecor, shadowFor, wallpaperFor, type Palette } from './art';
 import { Pendulum, Spring, clamp, ticker, type Body } from './physics';
 
@@ -69,6 +69,7 @@ const el = {
   logPanel: $('log-panel'),
   logTitle: $('log-title'),
   ambient: $<HTMLCanvasElement>('ambient'),
+  pageLight: $('page-light'),
   actionCount: $('action-count'),
   popover: $('popover'),
   modal: $('modal'),
@@ -94,6 +95,7 @@ const dust = new Dust(el.dust);
 const critters = new Critters(el.critters);
 const ambient = new Ambient(el.ambient);
 ambient.target = () => el.scene.getBoundingClientRect();
+const pageLight = new PageLight(el.pageLight);
 const lightning = new Lightning(el.flash, () => sfx.thunder());
 /** Where the brightest light in the current wall is, in scene percent, for the moths. */
 let roomLight: { x: number; y: number } | null = null;
@@ -564,6 +566,7 @@ function render(): void {
   document.body.style.setProperty('--room-accent', palette.accent);
   document.body.dataset.theme = room.presentation?.critters === 'flies' ? 'workshop' : 'study';
   ambient.setTheme(palette.accent, room.presentation?.critters === 'flies' ? 'wisps' : 'embers');
+  pageLight.tint = room.presentation?.critters === 'flies' ? { r: 200, g: 220, b: 255 } : { r: 255, g: 190, b: 110 };
   if (document.hidden) ambient.stop();
   else ambient.start();
 }

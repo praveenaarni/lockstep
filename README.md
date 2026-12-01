@@ -69,7 +69,13 @@ crates, oil stains, and flies that circle the bulb. Scenery is listed per wall
 in the room file (`views[].decor`), with `presentation.wallpaper` and
 `presentation.critters`.
 
-Around the scene, the page itself is part of the set: a textured backdrop
+The page is the grounds of a haunted house: a silhouette skyline along the
+bottom with a crooked manor, turret, chimneys, dead trees, an iron fence and
+gravestones, its windows flickering and blazing white when lightning strikes;
+wall sconces either side of the room casting flickering candlelight (a buzzing
+bulb in the workshop); a lantern glow that follows your pointer across the
+page; a ghost that drifts past now and then; and pairs of eyes that open and
+blink in the dark corners. Around the scene, the page itself is part of the set: a textured backdrop
 tinted with the room's accent, slow embers (study) or wisps (workshop) drifting
 up through fog, and lightning that spills off the window onto the page. The
 study's page has a star field, butterflies and moths that flutter around the
