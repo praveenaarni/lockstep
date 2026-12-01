@@ -69,6 +69,22 @@ crates, oil stains, and flies that circle the bulb. Scenery is listed per wall
 in the room file (`views[].decor`), with `presentation.wallpaper` and
 `presentation.critters`.
 
+The game opens on a title screen, the manor at night with a door that swings
+open when you enter, and a new game begins in the dark: a match strikes, the
+torch comes up, and the camera looks around the wall before handing over. The
+room is a box in real perspective, with side walls, a ceiling and a floor that
+turn a few degrees toward the pointer. Moonlight falls through the window in a
+dusty shaft and keeps a soft pool of light around the window even when the
+room is dark; rain beads and runs on the glass; the moon crosses the window
+over a few minutes. A pocket watch in the top bar keeps real time and swings
+when you turn. The notes open with a hand-drawn floor plan that inks in as you
+visit walls and a sketch of the house.
+
+Background sound is synthesized too: rain, wind, a crackling fire and the
+watch ticking in the study; a mains hum, a dripping pipe and a low rumble in
+the workshop, plus thunder and the match. It starts on the first click, as
+browsers require, and the speaker button silences all of it.
+
 The page is the grounds of a haunted house: a silhouette skyline along the
 bottom with a crooked manor, turret, chimneys, dead trees, an iron fence and
 gravestones, its windows flickering and blazing white when lightning strikes;

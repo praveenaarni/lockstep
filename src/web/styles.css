@@ -2128,14 +2128,17 @@ body[data-theme='workshop'] .page-corner::after {
   height: 100%;
   filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, 0.6));
 }
-.skyline .win {
+.skyline .win,
+.title .win {
   fill: #ffcf6e;
   opacity: 0.55;
   animation: winflicker 3.2s ease-in-out infinite alternate;
   filter: drop-shadow(0 0 6px rgba(255, 190, 90, 0.9));
 }
-.skyline .win.w2 { animation-duration: 4.1s; animation-delay: -1.3s; }
-.skyline .win.w3 { animation-duration: 2.3s; animation-delay: -0.7s; opacity: 0.35; }
+.skyline .win.w2,
+.title .win.w2 { animation-duration: 4.1s; animation-delay: -1.3s; }
+.skyline .win.w3,
+.title .win.w3 { animation-duration: 2.3s; animation-delay: -0.7s; opacity: 0.35; }
 @keyframes winflicker {
   0% { opacity: 0.35; }
   30% { opacity: 0.7; }
@@ -2143,7 +2146,8 @@ body[data-theme='workshop'] .page-corner::after {
   60% { opacity: 0.75; }
   100% { opacity: 0.5; }
 }
-.skyline .moon-halo {
+.skyline .moon-halo,
+.title .moon-halo {
   animation: moonbreathe 9s ease-in-out infinite alternate;
 }
 @keyframes moonbreathe { to { opacity: 0.6; } }
@@ -2265,4 +2269,424 @@ body[data-theme='workshop'] .sconce .flame {
 }
 @media (max-width: 1100px) {
   .sconce { display: none; }
+}
+
+/* ---------- The room as a box ---------- */
+.scene {
+  perspective: 1100px;
+  perspective-origin: 50% 45%;
+}
+.room3d {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.room3d > .scene-bg,
+.room3d > .scene-decor,
+.room3d > .scene-objects {
+  transform-style: preserve-3d;
+}
+.plane {
+  position: absolute;
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+.side-wall {
+  top: 0;
+  height: 74%;
+  width: 22%;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.15) 60%, rgba(0, 0, 0, 0)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.22)),
+    var(--wallpaper, repeating-linear-gradient(90deg, transparent 0 11.2%, rgba(0, 0, 0, 0.18) 11.2% 11.6%, rgba(255, 255, 255, 0.05) 11.6% 12%)),
+    var(--wall);
+  background-size: auto, auto, 80px 96px, auto;
+}
+.side-wall.left {
+  left: -22%;
+  transform-origin: right center;
+  transform: rotateY(76deg);
+}
+.side-wall.right {
+  left: 100%;
+  transform-origin: left center;
+  transform: rotateY(-76deg);
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.15) 60%, rgba(0, 0, 0, 0)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.22)),
+    var(--wallpaper, repeating-linear-gradient(90deg, transparent 0 11.2%, rgba(0, 0, 0, 0.18) 11.2% 11.6%, rgba(255, 255, 255, 0.05) 11.6% 12%)),
+    var(--wall);
+  background-size: auto, auto, 80px 96px, auto;
+}
+.side-wall .dado,
+.side-wall .skirting {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+}
+.side-wall .dado {
+  top: 75.6%;
+  height: 2.2%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--trim) 70%, white), var(--trim), color-mix(in srgb, var(--trim) 60%, black));
+}
+.side-wall .skirting {
+  bottom: 0;
+  height: 3.3%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--trim) 80%, white), var(--trim) 60%, color-mix(in srgb, var(--trim) 55%, black));
+}
+.ceiling-plane {
+  left: -6%;
+  right: -6%;
+  top: -32%;
+  height: 40%;
+  transform-origin: center bottom;
+  transform: rotateX(-76deg);
+  background:
+    radial-gradient(ellipse 50% 80% at 50% 100%, rgba(255, 230, 180, 0.12), transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.25)),
+    color-mix(in srgb, var(--wall) 55%, black);
+}
+.floor-plane {
+  left: -6%;
+  right: -6%;
+  top: 74%;
+  height: 60%;
+  transform-origin: center top;
+  transform: rotateX(72deg);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55)),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 9.5%),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 7px, rgba(0, 0, 0, 0.08) 7px 8px, transparent 8px 22px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='40'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.02 0.4' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.18 0'/></filter><rect width='160' height='40' filter='url(%23g)'/></svg>"),
+    var(--floor);
+  box-shadow: inset 0 40px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.floor-plane .sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 30% 60% at 28% 20%, rgba(190, 210, 255, 0.16), transparent 70%);
+  mix-blend-mode: screen;
+}
+.scene-bg .floor {
+  transform: none;
+  top: 74%;
+  background: var(--floor);
+}
+.scene-bg .ao {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.45)),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 14%, transparent 68%, rgba(0, 0, 0, 0.3) 76%, transparent 84%);
+  pointer-events: none;
+}
+.grain {
+  position: absolute;
+  inset: -20px;
+  pointer-events: none;
+  opacity: 0.07;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  mix-blend-mode: overlay;
+  animation: grain 0.6s steps(3) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-6px, 4px); }
+  66% { transform: translate(5px, -7px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- Moonlight and rain on the glass ---------- */
+.window .shaft {
+  position: absolute;
+  left: 20%;
+  top: 10%;
+  width: 150%;
+  height: 230%;
+  transform-origin: 0 0;
+  transform: skewX(-22deg);
+  background: linear-gradient(180deg, rgba(190, 210, 255, 0.22), rgba(190, 210, 255, 0.08) 45%, rgba(190, 210, 255, 0) 85%);
+  clip-path: polygon(0 0, 60% 0, 100% 100%, 20% 100%);
+  mix-blend-mode: screen;
+  filter: blur(2px);
+  pointer-events: none;
+  animation: shaftbreathe 7s ease-in-out infinite alternate;
+}
+@keyframes shaftbreathe { to { opacity: 0.7; } }
+body.flash .window .shaft { opacity: 1; filter: blur(1px) brightness(1.8); }
+.window .moon {
+  animation: moonpath 240s linear infinite;
+}
+@keyframes moonpath {
+  0% { transform: translate(-120%, 40%); }
+  50% { transform: translate(0, 0); }
+  100% { transform: translate(120%, 40%); }
+}
+.window .drops {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.55) 0 1.2px, rgba(200, 220, 255, 0.25) 1.6px, transparent 2.6px),
+    radial-gradient(circle at 70% 20%, rgba(255, 255, 255, 0.5) 0 1px, rgba(200, 220, 255, 0.2) 1.4px, transparent 2.2px),
+    radial-gradient(circle at 50% 75%, rgba(255, 255, 255, 0.5) 0 1.4px, rgba(200, 220, 255, 0.25) 1.9px, transparent 3px);
+  background-size: 37px 53px, 29px 41px, 47px 67px;
+  animation: drip 9s linear infinite;
+  opacity: 0.8;
+}
+.window .drops.d2 {
+  background-size: 23px 31px, 41px 59px, 31px 43px;
+  animation-duration: 13s;
+  animation-delay: -5s;
+  opacity: 0.55;
+}
+@keyframes drip {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 2px 53px, -1px 41px, 1px 67px; }
+}
+/* In the dark the window still lets moonlight in: a soft hole in the darkness around it. */
+.scene.has-window .scene-dark {
+  -webkit-mask-image: radial-gradient(ellipse 26% 44% at var(--win-x, 20%) var(--win-y, 30%), rgba(0, 0, 0, 0.25) 0, rgba(0, 0, 0, 0.75) 60%, #000 100%);
+  mask-image: radial-gradient(ellipse 26% 44% at var(--win-x, 20%) var(--win-y, 30%), rgba(0, 0, 0, 0.25) 0, rgba(0, 0, 0, 0.75) 60%, #000 100%);
+}
+.skyline .moon,
+.skyline .moon-halo {
+  animation: skymoon 600s linear infinite;
+}
+@keyframes skymoon { from { transform: translateX(0); } to { transform: translateX(-180px); } }
+
+/* ---------- Title screen ---------- */
+.title {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(224, 164, 88, 0.12), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 70% 0%, #1a1630, #0a0810 70%);
+  overflow: hidden;
+  transition: opacity 1.2s ease;
+}
+.title.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.title .title-sky {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  opacity: 0.9;
+}
+.title .title-sky svg {
+  width: 100%;
+  height: 100%;
+}
+.title .title-card {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 0 24px 10vh;
+}
+.title h1 {
+  margin: 0;
+  font: 700 clamp(48px, 9vw, 104px)/1 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  letter-spacing: 0.14em;
+  background: linear-gradient(180deg, #fff2c4 0%, #e0a458 40%, #8a5a16 60%, #f3d58a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.8));
+}
+.title .tagline {
+  margin: 0;
+  color: #c9b48d;
+  font: italic 18px/1.4 Georgia, serif;
+  letter-spacing: 0.04em;
+}
+.title .title-door {
+  position: relative;
+  width: 110px;
+  height: 170px;
+  perspective: 600px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.title .title-door .frame {
+  position: absolute;
+  inset: -8px -10px -2px;
+  border: 8px solid #3a2612;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 0 0 2px rgba(255, 220, 160, 0.12);
+}
+.title .title-door .beyond {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, #fff6d6, #ffcf7a 40%, #a56f24);
+  box-shadow: 0 0 60px 20px rgba(255, 210, 120, 0.35);
+}
+.title .title-door .leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 10px),
+    linear-gradient(180deg, #7a5230, #4e3217 60%, #3a2410);
+  border: 2px solid #2a1808;
+  border-radius: 6px 6px 0 0;
+  transition: transform 1.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: inset 10px 0 16px -10px rgba(0, 0, 0, 0.6);
+}
+.title .title-door .leaf::before,
+.title .title-door .leaf::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+}
+.title .title-door .leaf::before { top: 10%; height: 32%; }
+.title .title-door .leaf::after { top: 52%; height: 38%; }
+.title .title-door .knob {
+  position: absolute;
+  right: 14%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe9a8, #a3782a 60%, #4f3812);
+  z-index: 1;
+  transition: transform 1.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.title.opening .title-door .leaf { transform: rotateY(-105deg); }
+.title.opening .title-door .knob { transform: translateX(-80px) scale(0.7); opacity: 0; }
+.title .enter {
+  font: 600 16px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 220, 160, 0.5);
+  background: rgba(0, 0, 0, 0.3);
+  color: #f3d58a;
+  animation: glowpulse 1.8s ease-in-out infinite alternate;
+}
+.title .enter:hover { background: rgba(224, 164, 88, 0.2); }
+.title .fine {
+  color: #7f7262;
+  font-size: 12px;
+  margin: 0;
+}
+
+/* ---------- Cinematic entry ---------- */
+.scene.entering { pointer-events: none; }
+.scene.entering .room3d { animation: entrypan 4.8s cubic-bezier(0.45, 0, 0.2, 1) both; }
+@keyframes entrypan {
+  0% { transform: rotateY(-10deg) rotateX(2deg) scale(1.06); }
+  60% { transform: rotateY(7deg) rotateX(-1deg) scale(1.02); }
+  100% { transform: rotateY(0) rotateX(0) scale(1); }
+}
+.scene.entering .scene-dark { animation: entrydark 4.8s steps(1, end) both; opacity: 1; }
+.scene.entering:not(.dark) .scene-dark { animation-name: entrydark-lit; }
+@keyframes entrydark {
+  0% { opacity: 1; background: #000 !important; }
+  18% { background: #000; }
+  22% { background: radial-gradient(circle 90px at 50% 55%, rgba(0,0,0,0), rgba(0,0,0,0.9) 100%); }
+  30% { background: radial-gradient(circle 140px at 50% 55%, rgba(0,0,0,0), rgba(5,3,1,0.3) 50%, rgba(5,3,1,0.95) 100%); }
+  100% { opacity: 1; }
+}
+@keyframes entrydark-lit {
+  0% { opacity: 1; background: #000; }
+  18% { background: #000; }
+  22% { background: radial-gradient(circle 90px at 50% 55%, rgba(0,0,0,0), rgba(0,0,0,0.9) 100%); }
+  40% { opacity: 1; background: radial-gradient(circle 160px at 50% 55%, rgba(0,0,0,0), rgba(5,3,1,0.3) 50%, rgba(5,3,1,0.95) 100%); }
+  55% { opacity: 0.2; }
+  60% { opacity: 0.9; }
+  70% { opacity: 0.1; }
+  78% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+.scene.entering .scene-flash { animation: matchflash 4.8s ease-out both; background: #ffb347; }
+@keyframes matchflash {
+  0%, 17% { opacity: 0; }
+  19% { opacity: 0.55; }
+  24% { opacity: 0.12; }
+  34% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Pocket watch ---------- */
+.watch {
+  width: 44px;
+  height: 56px;
+  margin-left: 6px;
+  position: relative;
+}
+.watch-swing {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 40px;
+  height: 56px;
+  margin-left: -20px;
+  transform-origin: 50% 0%;
+}
+.watch-swing .chain {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: repeating-linear-gradient(180deg, #e0c070 0 2px, #7a5a1c 2px 4px);
+}
+.watch-swing svg {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 40px;
+  height: 46px;
+}
+
+/* ---------- Journal frontispiece: map and sketch ---------- */
+.frontispiece {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  margin: 0 0 8px;
+}
+.log-panel.journal .frontispiece { margin-left: 32px; }
+.frontispiece .map,
+.frontispiece .sketch {
+  flex: 1;
+  min-height: 88px;
+  border: 1px solid rgba(90, 60, 40, 0.35);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+  padding: 4px;
+  display: grid;
+  place-items: center;
+}
+.frontispiece svg {
+  width: 100%;
+  height: 84px;
+  display: block;
+}
+.frontispiece .cap {
+  font-size: 11px;
+  color: rgba(43, 29, 18, 0.65);
+  text-align: center;
+  font-family: inherit;
+}
+.log-panel.clipboard .frontispiece .map,
+.log-panel.clipboard .frontispiece .sketch {
+  border-color: rgba(29, 42, 58, 0.4);
+  background: rgba(255, 255, 255, 0.5);
 }

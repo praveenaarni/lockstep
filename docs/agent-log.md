@@ -37,6 +37,8 @@ Decisions the agent made that the team should confirm or overturn:
 
 | 2026-12-01 | Praveena | "make the background UI more attractive outside the wall. add lighting there as well, make it a haunted house theme". The agent added a haunted skyline (manor, trees, fence, graves, flickering windows lit by lightning), wall sconces with animated flames and glow, a pointer-following lantern light, a drifting ghost and blinking eyes on the page canvas. Presentation only; 78/78 tests pass. | Claude Code (Claude Fable 5.1) | the "haunted grounds" commit |
 
+| 2026-12-01 | Praveena | "implement all of these / make it very 3D and make it look very realistic". The agent rebuilt the scene as a perspective box (side walls, ceiling, floor planes, camera rotation, ambient occlusion, film grain), added a title screen with an opening door, a match-strike entry with a camera pan, a moonlight shaft and rain beading on the window with a moonlit cutout in the dark, a drifting moon, synthesized ambient sound per room, a ticking pocket watch, a floor-plan map and an ink sketch in the notes. Two geometry mistakes were caught in the browser: the ceiling hinged mid-wall and the side walls hinged inside the room; both fixed. Presentation only; 78/78 tests pass. | Claude Code (Claude Fable 5.1) | the "3D room and title" commit |
+
 ## Debugging record: "no hint can help" at the start of a winnable room (2026-12-01)
 
 - **Symptom.** In the broken study, pressing Hint on move one said the room

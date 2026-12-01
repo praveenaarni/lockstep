@@ -26,8 +26,8 @@ import { exploreGraph, formatVerdict, graphToSvg, nextStep, solve } from '../sol
 import { canReachGoal } from '../harness';
 import { clearSave, readSave, writeSave, type KeyValueStore, type SaveStats } from '../save';
 import { loadRoomEntries, readCustomRooms, writeCustomRooms, type RoomEntry } from './rooms';
-import { Ambient, Camera, Critters, Dust, Lightning, PageLight, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
-import { renderBody, renderDecor, shadowFor, wallpaperFor, type Palette } from './art';
+import { Ambience, Ambient, Camera, Critters, Dust, Lightning, PageLight, Sfx, Torch, flickerOff, flyTo, makeDraggable, pulse, shake, slideIn, swingOpen } from './fx';
+import { renderBody, renderDecor, renderMap, renderSketch, shadowFor, wallpaperFor, type Palette } from './art';
 import { Pendulum, Spring, clamp, ticker, type Body } from './physics';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -55,6 +55,7 @@ const el = {
   viewNext: $<HTMLButtonElement>('view-next'),
   viewName: $('view-name'),
   scene: $('scene'),
+  room3d: $('room3d'),
   sceneBg: $('scene-bg'),
   objects: $('scene-objects'),
   decor: $('scene-decor'),
@@ -70,6 +71,10 @@ const el = {
   logTitle: $('log-title'),
   ambient: $<HTMLCanvasElement>('ambient'),
   pageLight: $('page-light'),
+  title: $('title'),
+  enter: $<HTMLButtonElement>('btn-enter'),
+  watchSwing: $('watch-swing'),
+  frontispiece: $('frontispiece'),
   actionCount: $('action-count'),
   popover: $('popover'),
   modal: $('modal'),
@@ -96,6 +101,8 @@ const critters = new Critters(el.critters);
 const ambient = new Ambient(el.ambient);
 ambient.target = () => el.scene.getBoundingClientRect();
 const pageLight = new PageLight(el.pageLight);
+const ambience = new Ambience();
+const ENTERED_KEY = 'lockstep:entered';
 const lightning = new Lightning(el.flash, () => sfx.thunder());
 /** Where the brightest light in the current wall is, in scene percent, for the moths. */
 let roomLight: { x: number; y: number } | null = null;
@@ -438,7 +445,13 @@ function render(): void {
       return wrap;
     }),
   );
-  lightning.setEnabled(decorList.some((d) => d.kind === 'window'));
+  const windowDecor = decorList.find((d) => d.kind === 'window');
+  lightning.setEnabled(windowDecor !== undefined);
+  el.scene.classList.toggle('has-window', windowDecor !== undefined);
+  if (windowDecor) {
+    el.scene.style.setProperty('--win-x', `${windowDecor.box.x + windowDecor.box.w / 2}%`);
+    el.scene.style.setProperty('--win-y', `${windowDecor.box.y + windowDecor.box.h / 2}%`);
+  }
   const kind = room.presentation?.critters ?? 'none';
   critters.light = () => (el.scene.classList.contains('dark') ? torchPos : (roomLight ?? { x: 50, y: 12 }));
   critters.setKind(document.hidden ? 'none' : kind);
@@ -567,6 +580,11 @@ function render(): void {
   document.body.dataset.theme = room.presentation?.critters === 'flies' ? 'workshop' : 'study';
   ambient.setTheme(palette.accent, room.presentation?.critters === 'flies' ? 'wisps' : 'embers');
   pageLight.tint = room.presentation?.critters === 'flies' ? { r: 200, g: 220, b: 255 } : { r: 255, g: 190, b: 110 };
+  const theme: 'study' | 'workshop' = room.presentation?.critters === 'flies' ? 'workshop' : 'study';
+  ambience.setTheme(theme);
+  el.frontispiece.innerHTML =
+    `<div class="map">${renderMap(views, visited, game.view)}</div>` +
+    `<div class="sketch">${renderSketch(theme)}</div>`;
   if (document.hidden) ambient.stop();
   else ambient.start();
 }
@@ -589,6 +607,11 @@ function switchView(id: string, direction: 1 | -1 = 1): void {
   slideIn(el.objects, direction);
   slideIn(el.decor, direction);
   jostleDecor(0.5);
+  const watch = parts.get('watch:hang');
+  if (watch?.pend) {
+    watch.pend.kick(direction * 1.1);
+    ticker.wake();
+  }
 }
 
 function stepView(delta: number): void {
@@ -1088,6 +1111,57 @@ function startRoom(room: RoomFile): void {
   closePopover();
   closeModal();
   render();
+  if (!resumed && el.title.hidden) playEntry();
+}
+
+let entryTimer = 0;
+/** A new game opens in the dark: a match strikes, the light comes up, and the camera looks around before handing over. */
+function playEntry(): void {
+  window.clearTimeout(entryTimer);
+  el.scene.classList.remove('entering');
+  void el.scene.offsetWidth;
+  el.scene.classList.add('entering');
+  window.setTimeout(() => sfx.match(), 850);
+  entryTimer = window.setTimeout(() => el.scene.classList.remove('entering'), 4900);
+}
+
+/** The pocket watch in the top bar keeps real time and swings when you turn. */
+function startWatch(): void {
+  const hh = document.getElementById('hand-h');
+  const mm = document.getElementById('hand-m');
+  const ss = document.getElementById('hand-s');
+  if (!hh || !mm || !ss) return;
+  const set = () => {
+    const d = new Date();
+    const s = d.getSeconds();
+    const m = d.getMinutes() + s / 60;
+    const h = (d.getHours() % 12) + m / 60;
+    hh.setAttribute('transform', `rotate(${(h * 30).toFixed(1)} 20 26)`);
+    mm.setAttribute('transform', `rotate(${(m * 6).toFixed(1)} 20 26)`);
+    ss.setAttribute('transform', `rotate(${s * 6} 20 26)`);
+  };
+  set();
+  window.setInterval(set, 1000);
+  bindPart('watch', 'hang', undefined, el.watchSwing);
+}
+
+function showTitle(): void {
+  el.title.hidden = false;
+  const go = () => {
+    if (el.title.classList.contains('opening')) return;
+    el.title.classList.add('opening');
+    sessionStorage.setItem(ENTERED_KEY, '1');
+    ambience.start();
+    sfx.unlock();
+    window.setTimeout(() => el.title.classList.add('leaving'), 1100);
+    window.setTimeout(() => {
+      el.title.hidden = true;
+      el.title.classList.remove('opening', 'leaving');
+      if (game && game.stats.actions === 0) playEntry();
+    }, 2300);
+  };
+  el.enter.addEventListener('click', go);
+  document.getElementById('title-door')?.addEventListener('click', go);
 }
 
 function restart(): void {
@@ -1095,7 +1169,20 @@ function restart(): void {
   startRoom(game.room);
 }
 
+/** Styles cannot reach inside <use> copies, so the manor is inlined wherever it appears. */
+function inlineManor(): void {
+  const symbol = document.getElementById('manor');
+  if (!symbol) return;
+  for (const use of document.querySelectorAll('use[href="#manor"]')) {
+    const svg = use.closest('svg');
+    if (!svg) continue;
+    svg.setAttribute('viewBox', symbol.getAttribute('viewBox') ?? '0 0 1600 300');
+    svg.innerHTML = symbol.innerHTML;
+  }
+}
+
 function boot(): void {
+  inlineManor();
   const loaded = loadRoomEntries(storage);
   entries = loaded.entries;
   for (const problem of loaded.problems) console.error('room file rejected:', problem);
@@ -1124,20 +1211,44 @@ function boot(): void {
     render();
   });
   el.help.addEventListener('click', showGuide);
-  if (storage.getItem(GUIDE_KEY) !== '1') {
+  startWatch();
+  let entered = false;
+  try {
+    entered = sessionStorage.getItem(ENTERED_KEY) === '1';
+  } catch {
+    entered = true;
+  }
+  if (!entered) showTitle();
+  else if (storage.getItem(GUIDE_KEY) !== '1') {
     storage.setItem(GUIDE_KEY, '1');
     showGuide();
   }
+  // Browsers only allow sound after a gesture: the first click or key anywhere starts the ambience.
+  const unlock = () => {
+    if (sfx.enabled) ambience.start();
+    document.removeEventListener('pointerdown', unlock);
+    document.removeEventListener('keydown', unlock);
+  };
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', unlock);
   el.sound.textContent = sfx.enabled ? '🔊' : '🔇';
+  ambience.setMuted(!sfx.enabled);
   el.sound.addEventListener('click', () => {
-    el.sound.textContent = sfx.toggle() ? '🔊' : '🔇';
+    const on = sfx.toggle();
+    el.sound.textContent = on ? '🔊' : '🔇';
+    ambience.setMuted(!on);
+    if (on) ambience.start();
     sfx.click();
   });
-  new Camera(el.scene, [
-    { el: el.sceneBg, depth: 0.35 },
-    { el: el.decor, depth: 0.6 },
-    { el: el.objects, depth: 1 },
-  ]);
+  new Camera(
+    el.scene,
+    [
+      { el: el.sceneBg, depth: 0.35 },
+      { el: el.decor, depth: 0.6 },
+      { el: el.objects, depth: 1 },
+    ],
+    el.room3d,
+  );
   torch.onMove = (x, y) => {
     torchPos = { x, y };
     if (el.scene.classList.contains('dark')) lightByTorch(x, y);

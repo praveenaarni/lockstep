@@ -124,7 +124,8 @@ export function renderDecor(d: Decor, pal: Palette): string {
   switch (d.kind) {
     case 'window':
       return `<div class="decor window">
-  <div class="pane"><div class="sky"><i class="moon"></i><i class="cloud c1"></i><i class="cloud c2"></i></div><div class="rain"></div><div class="rain r2"></div><div class="mullion v"></div><div class="mullion h"></div><div class="glass"></div></div>
+  <div class="shaft"></div>
+  <div class="pane"><div class="sky"><i class="moon"></i><i class="cloud c1"></i><i class="cloud c2"></i></div><div class="rain"></div><div class="rain r2"></div><div class="mullion v"></div><div class="mullion h"></div><div class="glass"></div><div class="drops"></div><div class="drops d2"></div></div>
   <div class="curtain left"></div><div class="curtain right"></div><div class="rod"></div><div class="sill"></div>
 </div>`;
     case 'candelabra':
@@ -174,4 +175,69 @@ export function wallpaperFor(kind: string | undefined, pal: Palette): string {
     default:
       return '';
   }
+}
+
+
+/** A hand-drawn floor plan: one wall per view around a polygon, inked once visited, with the player's facing marked. */
+export function renderMap(views: Array<{ id: string; name: string }>, visited: string[], current: string): string {
+  const n = Math.max(3, views.length);
+  const cx = 50;
+  const cy = 46;
+  const R = 32;
+  const pt = (i: number): [number, number] => {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2 - Math.PI / n;
+    return [cx + Math.cos(a) * R, cy + Math.sin(a) * R];
+  };
+  const parts: string[] = [];
+  views.forEach((v, i) => {
+    const [x1, y1] = pt(i);
+    const [x2, y2] = pt(i + 1);
+    const seen = visited.includes(v.id);
+    const isCur = v.id === current;
+    parts.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${seen ? '#2b1d12' : 'rgba(43,29,18,0.35)'}" stroke-width="${isCur ? 3.2 : seen ? 2.2 : 1.2}" ${seen ? '' : 'stroke-dasharray="3 3"'} stroke-linecap="round"/>`);
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const ox = (mx - cx) / R;
+    const oy = (my - cy) / R;
+    const initials = v.name.split(/\s+/).map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase();
+    parts.push(`<text x="${(mx + ox * 11).toFixed(1)}" y="${(my + oy * 11 + 3).toFixed(1)}" text-anchor="middle" font-size="8" font-family="inherit" fill="${seen ? '#2b1d12' : 'rgba(43,29,18,0.5)'}">${initials}</text>`);
+    if (isCur) {
+      // An eye looking at the current wall, drawn as a small arrow from the centre.
+      parts.push(`<line x1="${cx}" y1="${cy}" x2="${(cx + ox * (R - 8)).toFixed(1)}" y2="${(cy + oy * (R - 8)).toFixed(1)}" stroke="#9a2b22" stroke-width="1.2" stroke-dasharray="2 2"/>`);
+    }
+  });
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="2.6" fill="#9a2b22"/>`);
+  parts.push(`<text x="50" y="92" text-anchor="middle" font-size="8" font-family="inherit" fill="rgba(43,29,18,0.65)">you are the dot</text>`);
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">${parts.join('')}</svg>`;
+}
+
+/** An ink sketch for the first page of the notes: the house for the study, the shutter for the workshop. */
+export function renderSketch(theme: 'study' | 'workshop'): string {
+  const ink = theme === 'study' ? '#3b2a18' : '#1d2a3a';
+  if (theme === 'study') {
+    return `<svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M14 86h92"/>
+  <path d="M30 86V50l22-18 22 18v36"/>
+  <path d="M26 52l26-22 26 22"/>
+  <path d="M74 86V40h16v46"/>
+  <path d="M72 42l10-12 10 12"/>
+  <path d="M40 60h8v10h-8zM58 60h8v10h-8zM78 50h6v8h-6z"/>
+  <path d="M48 86V72h8v14"/>
+  <path d="M36 32v-8h4v10"/>
+  <path d="M98 20a7 7 0 1 0 6 11a6 6 0 1 1-6-11z" stroke-width="1.1"/>
+  <path d="M14 86l4-6 2 6M22 86l3-4 2 4M104 86l-3-5-2 5"/>
+  <path d="M8 76c3-8 2-14 6-18M112 78c-2-9-1-15-5-19" stroke-width="1.1"/>
+  <text x="60" y="97" text-anchor="middle" font-size="7" font-family="inherit" fill="${ink}" stroke="none">the house, from the lane</text>
+</svg>`;
+  }
+  return `<svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" fill="none" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M10 88h100"/>
+  <path d="M28 88V22h64v66"/>
+  <path d="M24 22h72v6H24z"/>
+  ${Array.from({ length: 9 }, (_, i) => `<path d="M30 ${32 + i * 6}h60" stroke-width="0.9"/>`).join('')}
+  <path d="M56 78h8v8h-8z"/>
+  <path d="M58 78v-4a2 2 0 0 1 4 0v4" stroke-width="1.1"/>
+  <path d="M100 30v30M104 36h-8M104 46h-8M104 56h-8" stroke-width="1.1"/>
+  <text x="60" y="97" text-anchor="middle" font-size="7" font-family="inherit" fill="${ink}" stroke="none">the shutter, from inside</text>
+</svg>`;
 }

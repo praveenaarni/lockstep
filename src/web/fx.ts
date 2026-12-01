@@ -88,7 +88,7 @@ export function slideIn(layer: Element, direction: 1 | -1): void {
 export class Camera implements Body {
   private sx = new Spring(0, 60, 11);
   private sy = new Spring(0, 60, 11);
-  constructor(scene: HTMLElement, private layers: Array<{ el: HTMLElement; depth: number }>) {
+  constructor(scene: HTMLElement, private layers: Array<{ el: HTMLElement; depth: number }>, private box?: HTMLElement) {
     if (reduceMotion()) return;
     scene.addEventListener('pointermove', (ev) => {
       const r = scene.getBoundingClientRect();
@@ -110,6 +110,8 @@ export class Camera implements Body {
   }
   apply(): void {
     for (const { el, depth } of this.layers) el.style.transform = `translate(${(this.sx.x * 12 * depth).toFixed(2)}px, ${(this.sy.x * 7 * depth).toFixed(2)}px)`;
+    // The whole room turns a few degrees toward the pointer, like leaning to look.
+    if (this.box) this.box.style.transform = `rotateY(${(this.sx.x * 7).toFixed(3)}deg) rotateX(${(-this.sy.x * 4).toFixed(3)}deg)`;
   }
   settled(): boolean {
     return this.sx.settled() && this.sy.settled();
@@ -280,6 +282,35 @@ export class Sfx {
   hint(): void { this.tone(523, 120, 'sine', 0, 0.03); }
   win(): void { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 220, 'triangle', i * 0.12, 0.05)); }
   trap(): void { this.tone(140, 400, 'sawtooth', 0, 0.05, 60); }
+  /** Striking a match: a crack of noise, then a short sizzle. */
+  match(): void {
+    if (!this.enabled) return;
+    try {
+      const Ctor = (window as Window & { AudioContext?: typeof AudioContext }).AudioContext;
+      if (!Ctor) return;
+      this.ctx ??= new Ctor();
+      const ctx = this.ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (i < 1200 ? 1 : 0.25);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2600, ctx.currentTime);
+      bp.Q.setValueAtTime(0.8, ctx.currentTime);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+      src.connect(bp).connect(g).connect(ctx.destination);
+      src.start();
+    } catch {
+      /* no audio here */
+    }
+  }
   /** A rumble: filtered noise with a slow decay. */
   thunder(): void {
     if (!this.enabled) return;
@@ -1135,5 +1166,215 @@ export class PageLight implements Body {
   }
   settled(): boolean {
     return !this.seen; // The lantern never quite holds still.
+  }
+}
+
+
+/**
+ * Continuous background sound, all synthesized: rain, wind, a crackling fire
+ * and a ticking watch for the study; a mains hum, a dripping pipe and a low
+ * rumble for the workshop. Starts on the first user gesture (browsers require
+ * it) and follows the mute button.
+ */
+export class Ambience {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private live: Array<AudioScheduledSourceNode | OscillatorNode> = [];
+  private timers: number[] = [];
+  private theme: 'study' | 'workshop' | null = null;
+  private wanted: 'study' | 'workshop' = 'study';
+  private muted = false;
+  private readonly level = 0.09;
+
+  /** Call from a user gesture. Safe to call repeatedly. */
+  start(): void {
+    try {
+      if (!this.ctx) {
+        const Ctor = (window as Window & { AudioContext?: typeof AudioContext }).AudioContext;
+        if (!Ctor) return;
+        this.ctx = new Ctor();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : this.level;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      this.build(this.wanted);
+    } catch {
+      /* no audio here */
+    }
+  }
+  setTheme(theme: 'study' | 'workshop'): void {
+    this.wanted = theme;
+    if (this.ctx) this.build(theme);
+  }
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : this.level, this.ctx.currentTime, 0.2);
+  }
+
+  private noise(kind: 'white' | 'brown', seconds = 3): AudioBufferSourceNode {
+    const ctx = this.ctx!;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      if (kind === 'white') data[i] = white;
+      else {
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 3.5;
+      }
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    return src;
+  }
+  private lfo(target: AudioParam, hz: number, depth: number): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.frequency.value = hz;
+    const g = ctx.createGain();
+    g.gain.value = depth;
+    osc.connect(g).connect(target);
+    osc.start();
+    this.live.push(osc);
+  }
+  private every(minMs: number, maxMs: number, fn: () => void): void {
+    const tick = () => {
+      fn();
+      this.timers.push(window.setTimeout(tick, minMs + Math.random() * (maxMs - minMs)));
+    };
+    this.timers.push(window.setTimeout(tick, minMs));
+  }
+
+  private teardown(): void {
+    for (const n of this.live) {
+      try {
+        n.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    this.live = [];
+    for (const t of this.timers) window.clearTimeout(t);
+    this.timers = [];
+  }
+
+  private build(theme: 'study' | 'workshop'): void {
+    if (!this.ctx || !this.master) return;
+    if (theme === this.theme && this.live.length) return;
+    this.teardown();
+    this.theme = theme;
+    const ctx = this.ctx;
+    const out = this.master;
+    if (theme === 'study') {
+      // Rain: hissing band-passed noise that swells and eases.
+      const rain = this.noise('white');
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1400;
+      bp.Q.value = 0.5;
+      const rg = ctx.createGain();
+      rg.gain.value = 0.42;
+      this.lfo(rg.gain, 0.07, 0.14);
+      rain.connect(bp).connect(rg).connect(out);
+      rain.start();
+      this.live.push(rain);
+      // Wind: low brown noise, slow swells.
+      const wind = this.noise('brown', 4);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 260;
+      const wg = ctx.createGain();
+      wg.gain.value = 0.3;
+      this.lfo(wg.gain, 0.045, 0.18);
+      wind.connect(lp).connect(wg).connect(out);
+      wind.start();
+      this.live.push(wind);
+      // Fire: a warm roar and random pops.
+      const fire = this.noise('brown', 2);
+      const flp = ctx.createBiquadFilter();
+      flp.type = 'lowpass';
+      flp.frequency.value = 650;
+      const fg = ctx.createGain();
+      fg.gain.value = 0.16;
+      this.lfo(fg.gain, 0.6, 0.05);
+      fire.connect(flp).connect(fg).connect(out);
+      fire.start();
+      this.live.push(fire);
+      const pops = this.noise('white', 1);
+      const pbp = ctx.createBiquadFilter();
+      pbp.type = 'bandpass';
+      pbp.frequency.value = 2600;
+      pbp.Q.value = 1.2;
+      const pg = ctx.createGain();
+      pg.gain.value = 0.0001;
+      pops.connect(pbp).connect(pg).connect(out);
+      pops.start();
+      this.live.push(pops);
+      this.every(90, 420, () => {
+        const t = ctx.currentTime;
+        pg.gain.cancelScheduledValues(t);
+        pg.gain.setValueAtTime(0.25 + Math.random() * 0.35, t);
+        pg.gain.exponentialRampToValueAtTime(0.0001, t + 0.02 + Math.random() * 0.04);
+      });
+      // The watch ticking, very quietly.
+      this.every(1000, 1000, () => {
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.value = 2200;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.05, t + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+        osc.connect(g).connect(out);
+        osc.start(t);
+        osc.stop(t + 0.02);
+      });
+    } else {
+      // Mains hum from the bulb and the fan motor.
+      for (const [hz, gain] of [[60, 0.08], [120, 0.05], [180, 0.02]] as Array<[number, number]>) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = hz;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 420;
+        const g = ctx.createGain();
+        g.gain.value = gain;
+        this.lfo(g.gain, 0.3, gain * 0.25);
+        osc.connect(lp).connect(g).connect(out);
+        osc.start();
+        this.live.push(osc);
+      }
+      // A rumble from somewhere below.
+      const rumble = this.noise('brown', 4);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 160;
+      const rg = ctx.createGain();
+      rg.gain.value = 0.22;
+      this.lfo(rg.gain, 0.03, 0.1);
+      rumble.connect(lp).connect(rg).connect(out);
+      rumble.start();
+      this.live.push(rumble);
+      // A dripping pipe.
+      this.every(2500, 8000, () => {
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1500, t);
+        osc.frequency.exponentialRampToValueAtTime(520, t + 0.14);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.25, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        osc.connect(g).connect(out);
+        osc.start(t);
+        osc.stop(t + 0.4);
+      });
+    }
   }
 }

@@ -7,9 +7,21 @@
     <link rel="stylesheet" href="/src/web/styles.css" />
   </head>
   <body>
+    <div id="title" class="title" hidden>
+      <div class="title-sky"><svg viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice"><use href="#manor"/></svg></div>
+      <div class="title-card">
+        <h1>LOCKSTEP</h1>
+        <p class="tagline">An escape room that cannot trap you</p>
+        <div class="title-door" id="title-door" role="img" aria-label="A door">
+          <div class="frame"></div><div class="beyond"></div><div class="leaf"></div><span class="knob"></span>
+        </div>
+        <button id="btn-enter" type="button" class="enter">Enter the house</button>
+        <p class="fine">Sound on. Headphones recommended.</p>
+      </div>
+    </div>
     <canvas id="ambient" class="ambient" aria-hidden="true"></canvas>
-    <div class="skyline" aria-hidden="true">
-      <svg viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="manor" viewBox="0 0 1600 300">
         <defs>
           <radialGradient id="moonglow" cx="50%" cy="50%"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.55"/><stop offset="0.4" stop-color="#d9c89a" stop-opacity="0.18"/><stop offset="1" stop-color="#d9c89a" stop-opacity="0"/></radialGradient>
           <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0810"/><stop offset="1" stop-color="#040308"/></linearGradient>
@@ -69,7 +81,10 @@
           <rect x="340" y="280" width="14" height="20" transform="rotate(10 347 290)"/>
         </g>
         <rect class="soil" x="0" y="292" width="1600" height="8" fill="url(#ground)"/>
-      </svg>
+      </symbol>
+    </svg>
+    <div class="skyline" aria-hidden="true">
+      <svg viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice"><use href="#manor"/></svg>
       <div class="groundfog"></div>
     </div>
     <div class="sconce left" aria-hidden="true"><i class="bracket"></i><i class="flame"></i><i class="glass"></i><i class="glow"></i></div>
@@ -83,6 +98,23 @@
       <div class="brand">
         <span class="brand-mark">🔐</span>
         <span class="brand-name">Lockstep</span>
+      </div>
+      <div id="watch" class="watch" title="The time" aria-label="Pocket watch">
+        <div class="watch-swing" id="watch-swing">
+          <i class="chain"></i>
+          <svg viewBox="0 0 40 46">
+            <circle cx="20" cy="4" r="3" fill="none" stroke="#c9a24a" stroke-width="1.5"/>
+            <circle cx="20" cy="26" r="18" fill="#2a1f12" stroke="#c9a24a" stroke-width="2"/>
+            <circle cx="20" cy="26" r="15" fill="#f3e9c8"/>
+            <g stroke="#3b2a12" stroke-width="1">
+              <line x1="20" y1="12" x2="20" y2="14.5"/><line x1="34" y1="26" x2="31.5" y2="26"/><line x1="20" y1="40" x2="20" y2="37.5"/><line x1="6" y1="26" x2="8.5" y2="26"/>
+            </g>
+            <line id="hand-h" x1="20" y1="26" x2="20" y2="18" stroke="#1d1408" stroke-width="2" stroke-linecap="round"/>
+            <line id="hand-m" x1="20" y1="26" x2="20" y2="14" stroke="#1d1408" stroke-width="1.5" stroke-linecap="round"/>
+            <line id="hand-s" x1="20" y1="28" x2="20" y2="13" stroke="#9a2b22" stroke-width="0.8" stroke-linecap="round"/>
+            <circle cx="20" cy="26" r="1.4" fill="#1d1408"/>
+          </svg>
+        </div>
       </div>
       <label class="room-picker">
         Room
@@ -114,21 +146,29 @@
           <button id="view-next" type="button" aria-label="Next wall">›</button>
         </div>
         <div id="scene" class="scene" aria-label="Room scene">
-          <div id="scene-bg" class="scene-bg" aria-hidden="true">
-            <div class="ceiling"></div>
-            <div class="wall"></div>
-            <div class="dado"></div>
-            <div class="skirting"></div>
-            <div class="floor"></div>
-            <div class="light-pool"></div>
-            <div class="vignette"></div>
+          <div id="room3d" class="room3d">
+            <div id="scene-bg" class="scene-bg" aria-hidden="true">
+              <div class="ceiling"></div>
+              <div class="wall"></div>
+              <div class="dado"></div>
+              <div class="skirting"></div>
+              <div class="floor"></div>
+              <div class="light-pool"></div>
+              <div class="ao"></div>
+              <div class="vignette"></div>
+            </div>
+            <div class="plane side-wall left" aria-hidden="true"><i class="dado"></i><i class="skirting"></i></div>
+            <div class="plane side-wall right" aria-hidden="true"><i class="dado"></i><i class="skirting"></i></div>
+            <div class="plane ceiling-plane" aria-hidden="true"></div>
+            <div class="plane floor-plane" aria-hidden="true"><i class="sheen"></i></div>
+            <div id="scene-decor" class="scene-decor" aria-hidden="true"></div>
+            <div id="scene-objects" class="scene-objects"></div>
           </div>
-          <div id="scene-decor" class="scene-decor" aria-hidden="true"></div>
-          <div id="scene-objects" class="scene-objects"></div>
           <canvas id="scene-dust" class="scene-dust" aria-hidden="true"></canvas>
           <canvas id="scene-critters" class="scene-critters" aria-hidden="true"></canvas>
           <div id="scene-dark" class="scene-dark" aria-hidden="true"></div>
           <div id="scene-flash" class="scene-flash" aria-hidden="true"></div>
+          <div class="grain" aria-hidden="true"></div>
         </div>
         <nav id="view-tabs" class="view-tabs" aria-label="Walls"></nav>
         <p id="progress" class="progress" aria-live="polite"></p>
@@ -143,6 +183,7 @@
           <div class="binding" aria-hidden="true"></div>
           <div class="clip" aria-hidden="true"></div>
           <h3><span id="log-title">Case notes</span> <span id="action-count" class="hint"></span></h3>
+          <div id="frontispiece" class="frontispiece" aria-hidden="true"></div>
           <p id="objective" class="objective"></p>
           <ol id="log" class="log" aria-live="polite"></ol>
         </section>
