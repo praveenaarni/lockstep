@@ -81,7 +81,10 @@ not show. Spoken text is in quote blocks; actions are in bold.
 > and the interface showed it. There is no separate code in the interface
 > that decides what is allowed.
 
-**Enter `4719`. Take the brass token.**
+**Enter `4719` and press the tick.**
+
+> The lockbox springs open and the brass token goes straight into your
+> pockets. There is nothing to pick up; the keypad's reward is immediate.
 
 **Bookshelf wall.** Take the cipher card. **Desk wall.** Select the card in
 the satchel, click the scratches: "THE FUSE IS BEHIND THE CLOCK". Click the
