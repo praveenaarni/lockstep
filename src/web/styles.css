@@ -257,13 +257,17 @@ h3 {
   cursor: zoom-in;
   transition: transform 160ms ease, filter 160ms ease;
   will-change: transform;
+  /* Objects on the floor are lifted toward the camera so the 3D floor plane,
+     which leans out of the wall, cannot paint over them. */
+  --lift: 0px;
+  transform: translateZ(var(--lift));
 }
 .scene.holding .hotspot {
   cursor: copy;
 }
 .hotspot:hover,
 .hotspot.drop-target {
-  transform: translateY(-2px) scale(1.03);
+  transform: translateZ(var(--lift)) translateY(-2px) scale(1.03);
   filter: brightness(1.18) drop-shadow(0 0 10px color-mix(in srgb, var(--room-accent) 60%, transparent));
   z-index: 2;
 }

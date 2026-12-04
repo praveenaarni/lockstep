@@ -103,6 +103,8 @@ ambient.target = () => el.scene.getBoundingClientRect();
 const pageLight = new PageLight(el.pageLight);
 const ambience = new Ambience();
 const ENTERED_KEY = 'lockstep:entered';
+/** Where the floor begins, as a percentage of the scene height; matches .floor-plane in the stylesheet. */
+const FLOOR_TOP = 74;
 const lightning = new Lightning(el.flash, () => sfx.thunder());
 /** Where the brightest light in the current wall is, in scene percent, for the moths. */
 let roomLight: { x: number; y: number } | null = null;
@@ -474,6 +476,10 @@ function render(): void {
       const sh = shadowFor(h.box.x + h.box.w / 2, h.box.y + h.box.h / 2);
       b.style.setProperty('--sx', `${sh.dx.toFixed(1)}px`);
       b.style.setProperty('--sy', `${sh.dy.toFixed(1)}px`);
+      // The floor plane starts at 74% and leans toward the viewer; anything drawn
+      // below that line must come forward further than the plane does there.
+      const bottom = h.box.y + h.box.h;
+      if (bottom > FLOOR_TOP) b.style.setProperty('--lift', `${Math.min(240, (bottom - FLOOR_TOP) * 12 + 20)}px`);
       if (open) b.classList.add('open');
       b.innerHTML = `<span class="hotspot-body">${renderBody(h, open, palette)}</span><span class="hotspot-name">${escapeHtml(h.name)}</span>`;
       const body = b.querySelector<HTMLElement>('.hotspot-body')!;
